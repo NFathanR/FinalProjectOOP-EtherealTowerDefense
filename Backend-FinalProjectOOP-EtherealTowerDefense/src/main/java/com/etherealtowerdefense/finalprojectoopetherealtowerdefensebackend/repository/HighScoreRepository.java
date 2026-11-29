@@ -1,0 +1,23 @@
+package com.etherealtowerdefense.finalprojectoopetherealtowerdefensebackend.repository;
+
+import com.etherealtowerdefense.finalprojectoopetherealtowerdefensebackend.model.GameUser;
+import com.etherealtowerdefense.finalprojectoopetherealtowerdefensebackend.model.HighScore;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+
+public interface HighScoreRepository extends JpaRepository<HighScore, Long> {
+
+    Optional<HighScore> findByUser(GameUser user);
+
+    @EntityGraph(attributePaths = "user")
+    List<HighScore> findAllByOrderByScoreDescAchievedAtAsc(Pageable pageable);
+
+    long countByScoreGreaterThan(int score);
+
+    long countByScoreAndAchievedAtBefore(int score, Instant achievedAt);
+}

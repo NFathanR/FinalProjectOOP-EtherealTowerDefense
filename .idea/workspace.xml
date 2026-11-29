@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="AutoImportSettings">
+    <option name="autoReloadType" value="SELECTIVE" />
+  </component>
+  <component name="ChangeListManager">
+    <list default="true" id="e68fa743-00a5-4eb3-bc93-885484d6e276" name="Changes" comment="">
+      <change beforePath="$PROJECT_DIR$/.editorconfig" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.gitattributes" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.gitignore" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/enemies/Alpeca.png" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/enemies/BlastCrawler.png" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/enemies/EthericNightmare-FreddyFazbear.png" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/enemies/Faun.png" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/enemies/Hoplitai.png" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/fonts/Inpin-Hongmeng.ttf" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/fonts/Roboto-Regular.ttf" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/icons/denny.png" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/icons/icon_denny.png" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/icons/icon_electric.png" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/icons/icon_ether.png" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/icons/icon_fire.png" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/icons/icon_ice.png" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/icons/icon_physical.png" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/libgdx.png" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/projectiles/cannonball.png" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/projectiles/mortar_round.png" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/projectiles/rotor_bullet.png" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/towers/caesarshield.png" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/towers/cannon.png" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/towers/cannonrotor.png" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/towers/mortar.png" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/ui/towersidebar.png" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/ui/towersidebar_example.png" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/ui/towersidebar_move_button.png" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/ui/towersidebar_move_button_click.png" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/ui/towersidebar_sell_button.png" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/ui/towersidebar_sell_button_click.png" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/ui/towersidebar_style_button.png" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/ui/towersidebar_style_button_click.png" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/ui/towersidebar_upgrade.png" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/ui/towersidebar_upgrade_button.png" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/ui/towersidebar_upgrade_button_click.png" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/build.gradle" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/build.gradle" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/src/main/java/com/etherealtowerdefense/game/EtherealTDGame.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/src/main/java/com/etherealtowerdefense/game/WaveManager.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/src/main/java/com/etherealtowerdefense/game/commands/BuyTowerCommand.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/src/main/java/com/etherealtowerdefense/game/commands/GameCommand.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/src/main/java/com/etherealtowerdefense/game/commands/PlaceTowerCommand.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/src/main/java/com/etherealtowerdefense/game/commands/SpawnEnemyCommand.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/src/main/java/com/etherealtowerdefense/game/effects/SplashIndicator.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/src/main/java/com/etherealtowerdefense/game/effects/SplashIndicatorManager.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/src/main/java/com/etherealtowerdefense/game/entities/Enemy.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/src/main/java/com/etherealtowerdefense/game/entities/EnemyStatusEffect.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/src/main/java/com/etherealtowerdefense/game/entities/Projectile.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/src/main/java/com/etherealtowerdefense/game/entities/Tower.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/src/main/java/com/etherealtowerdefense/game/entities/enemyType/common/Alpeca.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/src/main/java/com/etherealtowerdefense/game/entities/enemyType/common/BlastCrawler.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/src/main/java/com/etherealtowerdefense/game/entities/enemyType/common/Faun.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/src/main/java/com/etherealtowerdefense/game/entities/enemyType/common/Hoplitai.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/src/main/java/com/etherealtowerdefense/game/entities/enemyType/elite/FreddyFazbear.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/src/main/java/com/etherealtowerdefense/game/entities/enemyType/elite/Girtablullu.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/src/main/java/com/etherealtowerdefense/game/factories/EnemyFactory.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/src/main/java/com/etherealtowerdefense/game/factories/FontFactory.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/src/main/java/com/etherealtowerdefense/game/factories/TowerFactory.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/src/main/java/com/etherealtowerdefense/game/factories/UIFactory.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/src/main/java/com/etherealtowerdefense/game/map/GameMap.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/src/main/java/com/etherealtowerdefense/game/map/Map1.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/src/main/java/com/etherealtowerdefense/game/map/Map2.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/src/main/java/com/etherealtowerdefense/game/map/MapData.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/src/main/java/com/etherealtowerdefense/game/observers/GameEvent.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/src/main/java/com/etherealtowerdefense/game/observers/GameEvents.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/src/main/java/com/etherealtowerdefense/game/observers/GameObserver.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/src/main/java/com/etherealtowerdefense/game/pools/ProjectilePool.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/src/main/java/com/etherealtowerdefense/game/states/GameOverState.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/src/main/java/com/etherealtowerdefense/game/states/GameState.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/src/main/java/com/etherealtowerdefense/game/states/PausedState.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/src/main/java/com/etherealtowerdefense/game/states/PlacementState.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/src/main/java/com/etherealtowerdefense/game/states/PlayingState.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/src/main/java/com/etherealtowerdefense/game/strategies/AttackStrategy.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/src/main/java/com/etherealtowerdefense/game/strategies/CaesarShieldStrategy.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/src/main/java/com/etherealtowerdefense/game/strategies/CannonRotorStrategy.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/src/main/java/com/etherealtowerdefense/game/strategies/CannonStrategy.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/src/main/java/com/etherealtowerdefense/game/strategies/MortarStrategy.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/src/main/java/com/etherealtowerdefense/game/ui/FontFactory.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/src/main/java/com/etherealtowerdefense/game/ui/GameHUD.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/src/main/java/com/etherealtowerdefense/game/ui/MainMenu.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/src/main/java/com/etherealtowerdefense/game/ui/MapSelectionMenu.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/src/main/java/com/etherealtowerdefense/game/ui/TowerSidebar.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/gradle.properties" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/gradle/gradle-daemon-jvm.properties" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/gradle/wrapper/gradle-wrapper.jar" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/gradle/wrapper/gradle-wrapper.properties" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/gradlew" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/gradlew.bat" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/lwjgl3/build.gradle" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/lwjgl3/icons/logo.icns" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/lwjgl3/icons/logo.ico" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/lwjgl3/icons/logo.png" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/lwjgl3/nativeimage.gradle" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/lwjgl3/src/main/java/com/etherealtowerdefense/game/lwjgl3/Lwjgl3Launcher.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/lwjgl3/src/main/java/com/etherealtowerdefense/game/lwjgl3/StartupHelper.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/lwjgl3/src/main/resources/libgdx128.png" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/lwjgl3/src/main/resources/libgdx16.png" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/lwjgl3/src/main/resources/libgdx32.png" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/lwjgl3/src/main/resources/libgdx64.png" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/settings.gradle" beforeDir="false" />
+    </list>
+    <option name="SHOW_DIALOG" value="false" />
+    <option name="HIGHLIGHT_CONFLICTS" value="true" />
+    <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
+    <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="ExternalProjectsData">
+    <projectState path="$PROJECT_DIR$">
+      <ProjectState />
+    </projectState>
+  </component>
+  <component name="Git.Settings">
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
+  </component>
+  <component name="GitHubPullRequestSearchHistory"><![CDATA[{
+  "lastFilter": {
+    "state": "OPEN",
+    "assignee": "NowaeyLah"
+  }
+}]]></component>
+  <component name="GithubPullRequestsUISettings"><![CDATA[{
+  "selectedUrlAndAccountId": {
+    "url": "https://github.com/NFathanR/FinalProjectOOP-EtherealTowerDefense.git",
+    "accountId": "7e199a42-2077-4eae-b550-14364221ba0f"
+  }
+}]]></component>
+  <component name="ProjectColorInfo"><![CDATA[{
+  "associatedIndex": 7,
+  "fromUser": false
+}]]></component>
+  <component name="ProjectId" id="3MmKicfIAkGf8m3GVBn1BlfO3LA" />
+  <component name="ProjectViewState">
+    <option name="hideEmptyMiddlePackages" value="true" />
+    <option name="showLibraryContents" value="true" />
+  </component>
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
+    "codeWithMe.voiceChat.enabledByDefault": "false",
+    "git-widget-placeholder": "Gerald",
+    "ignore.virus.scanning.warn.message": "true",
+    "kotlin-language-version-configured": "true",
+    "last_opened_file_path": "C:/Tugas/GITGUBFINPROOOP/FinalProjectOOP-EtherealTowerDefense",
+    "nodejs_package_manager_path": "npm"
+  }
+}]]></component>
+  <component name="SharedIndexes">
+    <attachedChunks>
+      <set>
+        <option value="bundled-jdk-30f59d01ecdd-34e2839f716b-intellij.indexing.shared.core-IU-262.9437.185" />
+        <option value="bundled-js-predefined-d6986cc7102b-4abd2a77f808-JavaScript-IU-262.9437.185" />
+      </set>
+    </attachedChunks>
+  </component>
+  <component name="TaskManager">
+    <task active="true" id="Default" summary="Default task">
+      <changelist id="e68fa743-00a5-4eb3-bc93-885484d6e276" name="Changes" comment="" />
+      <created>1795950430452</created>
+      <option name="number" value="Default" />
+      <option name="presentableId" value="Default" />
+      <updated>1795950430452</updated>
+    </task>
+    <servers />
+  </component>
+  <component name="TypeScriptGeneratedFilesManager">
+    <option name="version" value="3" />
+  </component>
+</project>
