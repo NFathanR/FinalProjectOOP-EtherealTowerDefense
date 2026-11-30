@@ -33,6 +33,9 @@ import com.etherealtowerdefense.game.ui.TowerSidebar;
 import com.etherealtowerdefense.game.ui.MainMenu;
 import com.etherealtowerdefense.game.ui.MapSelectionMenu;
 
+//MUSIC by SEN
+import com.etherealtowerdefense.game.audio.MusicManager;
+
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -104,6 +107,10 @@ public class EtherealTDGame extends ApplicationAdapter {
     private int denny = 1000;
     private float bossExplosionTimer;
     private final Vector2 bossExplosionPosition = new Vector2();
+
+    // music by SEN
+    private MusicManager musicManager;
+    private boolean wasWaveActive = false;
 
     @Override
     public void create() {
@@ -365,12 +372,16 @@ public class EtherealTDGame extends ApplicationAdapter {
         hud.setWaveControls(() -> {
             if (waveManager.startNextWave(enemies)) {
                 Gdx.app.log("WaveManager", "Started wave " + waveManager.getWave());
+                //play music sesuai dengan wave brp SEN
+                musicManager.playWaveMusic(waveManager.getWave());
             }
         });
         // Membuat menu pemilihan map -SEN
         mapSelectionMenu = new MapSelectionMenu(
             mapId -> {
                 selectMap(mapId);
+                musicManager.stopMainMenuMusic(); //pas setelah milih map langsung stop musik SEN
+                musicManager.playIntermissionMusic(0); //lanjut main ini SEN
 
                 // Menutup Map Selection dan masuk gameplay -SEN
                 inMapSelection = false;
@@ -401,6 +412,10 @@ public class EtherealTDGame extends ApplicationAdapter {
             Gdx.input.setInputProcessor(mapSelectionMenu.getStage());
         });
         Gdx.input.setInputProcessor(menu.getStage());
+
+        //inisialisasi sistem + main kan musiknya SEN
+        musicManager = new MusicManager();
+        musicManager.playMainMenuMusic();
     }
 
     // Pilih MAp
@@ -571,6 +586,10 @@ public class EtherealTDGame extends ApplicationAdapter {
             Gdx.graphics.getDeltaTime(),
             0.033f
         );
+
+        // uodate proses fade musik setiap frame SEN
+        musicManager.update(delta);
+
         bossExplosionTimer = Math.max(0f, bossExplosionTimer - delta);
 
         ScreenUtils.clear(0.12f, 0.17f, 0.14f, 1);
@@ -582,6 +601,15 @@ public class EtherealTDGame extends ApplicationAdapter {
             }
 
             waveManager.update(delta, enemies, enemyFactory);
+
+            // ngambil kondisi wave saat ini, detect kaetika wave kelar, save next frame SEN
+            boolean waveActive = waveManager.isWaveActive();
+
+            if (wasWaveActive && !waveActive) {
+                musicManager.endWaveMusic(waveManager.getWave());
+            }
+
+            wasWaveActive = waveActive;
 
             for (Enemy e : enemies) {
                 e.update(delta);
@@ -891,5 +919,10 @@ public class EtherealTDGame extends ApplicationAdapter {
         freddyTexture.dispose();
 
         FontFactory.dispose();
+
+        // Melepaskan resource musik SEN
+        if (musicManager != null) {
+            musicManager.dispose();
+        }
     }
 }
