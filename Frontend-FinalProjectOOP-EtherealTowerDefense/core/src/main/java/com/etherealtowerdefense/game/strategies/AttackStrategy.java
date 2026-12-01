@@ -10,7 +10,6 @@ public interface AttackStrategy {
 
     default Float getDamage() { return null; }
 
-    /** Strategies with multi-frame attacks can own their update and rotation. */
     default boolean usesCustomUpdate() { return false; }
 
     default void update(Tower tower, List<Enemy> enemies, float delta) { }

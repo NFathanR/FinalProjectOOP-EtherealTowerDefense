@@ -288,15 +288,21 @@ public class TowerSidebar extends Table implements Disposable {
     public void show(Tower selected) {
         clearActions();
         tower = selected; confirmingSell = false; upgradeMode = false; selectedElement = "fire";
-        if (!open) {
-            setVisible(true); setPosition(1600,SIDEBAR_Y); addAction(Actions.moveTo(1280,SIDEBAR_Y,.32f)); open = true;
-        }
+        setVisible(true);
+        open = true;
+        setTouchable(Touchable.childrenOnly);
+        addAction(Actions.moveTo(1280, SIDEBAR_Y, .16f, com.badlogic.gdx.math.Interpolation.pow2Out));
         refresh();
     }
     public void hide() {
         clearActions();
-        tower = null; open = false;
-        addAction(Actions.sequence(Actions.moveTo(1600,SIDEBAR_Y,.25f), Actions.visible(false)));
+        tower = null;
+        open = false;
+        setTouchable(Touchable.disabled);
+        addAction(Actions.sequence(
+            Actions.moveTo(1600, SIDEBAR_Y, .16f, com.badlogic.gdx.math.Interpolation.pow2In),
+            Actions.visible(false)
+        ));
     }
     private void toggleUpgrade() {
         if (tower == null) return; upgradeMode = !upgradeMode; refresh();

@@ -34,7 +34,18 @@ public class GameHUD implements Disposable {
     public static class TowerOption {
         public final String id;
         public final String name;
-        public TowerOption(String id, String name) { this.id = id; this.name = name; }
+        public final int cost;
+
+        public TowerOption(String id, String name, int cost) {
+            this.id = id;
+            this.name = name;
+            this.cost = cost;
+        }
+
+        // Kept for compatibility with any other existing HUD construction.
+        public TowerOption(String id, String name) {
+            this(id, name, 0);
+        }
     }
 
     /** Dipanggil saat pemain memilih tower (id) atau membatalkan pilihan (null). */
@@ -130,7 +141,12 @@ public class GameHUD implements Disposable {
         float rackContentWidth = options.size() * SLOT_WIDTH + Math.max(0, options.size() - 1) * (SLOT_PITCH - SLOT_WIDTH);
         float firstSlotPadding = Math.max(0f, (1600f - rackContentWidth) / 2f);
         for (final TowerOption option : this.options) {
-            TextButton button = new TextButton(option.name, buttonStyle);
+            String buttonText = option.cost > 0
+                ? option.name + "\n" + option.cost + " Denny"
+                : option.name;
+            TextButton button = new TextButton(buttonText, buttonStyle);
+            button.setTransform(true);
+            button.setOrigin(com.badlogic.gdx.utils.Align.center);
 
             button.getLabel().setFontScale(0.75f);
             button.getLabel().setWrap(true);
@@ -216,6 +232,22 @@ public class GameHUD implements Disposable {
     }
 
     public void setSelectedTower(String id) { selectedId = id; refreshSelection(); }
+
+    /** Red shake feedback for an unaffordable tower; works for mouse and keyboard selection. */
+    public void shakeTowerSelector(String id) {
+        for (int i = 0; i < options.size(); i++) {
+            if (!options.get(i).id.equals(id)) continue;
+
+            TextButton button = buttons.get(i);
+            button.clearActions();
+            button.setColor(Color.RED);
+            button.addAction(Actions.sequence(
+                Actions.delay(0.08f),
+                Actions.color(Color.WHITE, 0.28f)
+            ));
+            return;
+        }
+    }
     public void clearSelection() { setSelectedTower(null); towerSidebar.hide(); }
     public void showTowerSidebar(Tower tower) { towerSidebar.show(tower); }
     public String getSelectedTowerId() { return selectedId; }

@@ -16,6 +16,8 @@ public class Tower {
     private final Texture texture;
     private final float originX, originY, drawSize, range;
     private float rotation;
+    // Original purchase price; retained when the tower is moved.
+    private int purchaseCost;
     private float visualScale = 1f;
     private float turnSpeed = 360f; // in degrees per second yall
     private static final float AIM_TOLERANCE_DEGREES = 2f;
@@ -55,6 +57,18 @@ public class Tower {
     }
 
     public void place(float x, float y) { position.set(x, y); }
+
+    public void setPurchaseCost(int purchaseCost) {
+        this.purchaseCost = Math.max(0, purchaseCost);
+    }
+
+    public int getPurchaseCost() {
+        return purchaseCost;
+    }
+
+    public int getSellRefund() {
+        return purchaseCost * 75 / 100;
+    }
 
     public void update(float delta, List<Enemy> enemies) {
         updateSelectionAnimation(delta);
