@@ -13,5 +13,7 @@ public class BlastCrawler extends Enemy {
 
     public BlastCrawler(Texture texture, List<Vector2> path) {
         super(texture, path, BASE_SPEED, BASE_HP, BASE_DAMAGE, DENNY_REWARD);
+
+        renderWidth = renderHeight = 59f;
     }
 }

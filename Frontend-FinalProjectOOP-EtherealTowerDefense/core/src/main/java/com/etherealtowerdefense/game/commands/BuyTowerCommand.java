@@ -12,6 +12,17 @@ public class BuyTowerCommand implements GameCommand {
         CAESAR_SHIELD
     }
 
+    // Tower prices in hotbar order: Cannon, Mortar, Caesar Shield, Cannon Rotor.
+    public static int getCost(Kind kind) {
+        switch (kind) {
+            case CANNON: return 300;
+            case MORTAR: return 700;
+            case CAESAR_SHIELD: return 1000;
+            case CANNON_ROTOR: return 750;
+            default: throw new IllegalArgumentException("Unknown tower kind: " + kind);
+        }
+    }
+
     private final Kind kind;
     private final TowerFactory factory;
     private final java.util.function.Consumer<Tower> result;
@@ -45,6 +56,7 @@ public class BuyTowerCommand implements GameCommand {
             default:
                 throw new IllegalStateException("Unknown tower kind: " + kind);
         }
+        tower.setPurchaseCost(getCost(kind));
         result.accept(tower);
     }
 }

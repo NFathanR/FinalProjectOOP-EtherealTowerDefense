@@ -7,7 +7,6 @@ import com.badlogic.gdx.math.Vector2;
 import com.etherealtowerdefense.game.entities.Enemy;
 import java.util.List;
 
-/** Elite enemy with threshold-based slow, a timed shield, and a death-window flag. */
 public class Girtablullu extends Enemy {
     public static final float BASE_HP = 1800f;
     public static final float BASE_SPEED = 70f;
@@ -82,6 +81,17 @@ public class Girtablullu extends Enemy {
         speed = health <= maxHealth * 0.20f
             ? 0f
             : BASE_SPEED * (float)Math.pow(0.75f, stages);
+    }
+
+    @Override
+    public void resetForReuse() {
+        shieldHp = 0f;
+        shieldTimer = 0f;
+        shieldActivated = false;
+        killedDuringShield = false;
+        disappeared = false;
+        speedStage = 0f;
+        super.resetForReuse();
     }
 
     @Override public boolean isBoss() { return true; }
