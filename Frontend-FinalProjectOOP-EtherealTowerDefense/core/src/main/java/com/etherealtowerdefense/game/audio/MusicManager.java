@@ -31,7 +31,7 @@ public class MusicManager {
     private float duckTarget = 1f;
 
     public MusicManager() {
-        mainMenuMusic = Gdx.audio.newMusic(Gdx.files.internal("audio/Music/60%的遐想.mp3"));
+        mainMenuMusic = Gdx.audio.newMusic(Gdx.files.internal("audio/Music/Prophecy (Instrumental).mp3"));
         intermissionMusic = Gdx.audio.newMusic(Gdx.files.internal("audio/Music/Time To Play.mp3"));
         wave1Music = Gdx.audio.newMusic(Gdx.files.internal("audio/Music/19%.mp3"));
         wave2Music = Gdx.audio.newMusic(Gdx.files.internal("audio/Music/39%.mp3"));
@@ -56,7 +56,7 @@ public class MusicManager {
 
         activeMusic = mainMenuMusic;
         mainMenuMusic.setLooping(true);
-        setMusicVolume(mainMenuMusic, MUSIC_VOLUME);
+        setMusicVolume(mainMenuMusic, 0.7f);
         mainMenuMusic.play();
     }
 

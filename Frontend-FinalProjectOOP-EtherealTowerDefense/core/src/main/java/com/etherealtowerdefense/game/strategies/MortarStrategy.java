@@ -47,7 +47,8 @@ public class MortarStrategy implements AttackStrategy {
             target.getPosition(),
             damage,
             splashRadius,
-            projectileTravelSpeed
+            projectileTravelSpeed,
+            tower
         );
     }
 

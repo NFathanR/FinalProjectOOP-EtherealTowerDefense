@@ -8,6 +8,7 @@ audio/Music/79%.mp3
 audio/Music/99%.mp3
 audio/Music/Girtablullu.mp3
 audio/Music/Hound Ulidim.mp3
+audio/Music/Prophecy (Instrumental).mp3
 audio/Music/Time To Play.mp3
 audio/Music/混沌ζ.mp3
 audio/Towers/caesar_attack.ogg
@@ -23,17 +24,22 @@ enemies/Alpeca.png
 enemies/BlastCrawler.png
 enemies/EthericNightmare-FreddyFazbear.png
 enemies/Faun.png
+enemies/Girtablullu-StagnantAberrant.png
 enemies/Hoplitai.png
 fonts/Inpin-Hongmeng.ttf
 fonts/Roboto-Regular.ttf
-icons/denny.png
 icons/icon_denny.png
 icons/icon_electric.png
 icons/icon_ether.png
+icons/icon_exit.png
 icons/icon_fire.png
 icons/icon_ice.png
 icons/icon_physical.png
+icons/icon_play.png
+icons/icon_save.png
+icons/icon_settings.png
 libgdx.png
+maps/map1.png
 maps/map2.png
 projectiles/cannonball.png
 projectiles/mortar_round.png
@@ -109,6 +115,15 @@ ui/gameover_video/frame_064.jpg
 ui/gameover_video/frame_065.jpg
 ui/gameover_video/frame_066.jpg
 ui/gameover_video/frame_067.jpg
+ui/mainmenu/etherealtd_logo.png
+ui/mainmenu/mainmenu_bg.png
+ui/mainmenu/mainmenu_reference.png
+ui/mainmenu/mainmenu_select.png
+ui/mainmenu/mapselect_reference.png
+ui/mainmenu/melinde_hollow.png
+ui/mainmenu/option_highlighter.png
+ui/mainmenu/papago_hollow.png
+ui/mainmenu/selectyourmap.png
 ui/towersidebar.png
 ui/towersidebar_example.png
 ui/towersidebar_move_button.png

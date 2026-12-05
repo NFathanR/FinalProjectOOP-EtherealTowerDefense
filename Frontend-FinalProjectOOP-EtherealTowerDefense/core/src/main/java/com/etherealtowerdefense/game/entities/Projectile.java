@@ -5,6 +5,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Vector2;
 import java.util.List;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.etherealtowerdefense.game.entities.Tower;
 
 public class Projectile {
     private final Vector2 position = new Vector2();
@@ -15,8 +16,9 @@ public class Projectile {
     private float baseSize = 90f, lobScale = 1f, rotation;
     private float startX, startY;
     private boolean active, lobbed;
+    private Tower owner;
 
-    public void init(Texture texture, Vector2 start, Enemy target, float speed, float damage) {
+    public void init(Texture texture, Vector2 start, Enemy target, float speed, float damage, Tower owner) {
         this.texture = texture;
         position.set(start);
         this.target = target;
@@ -27,10 +29,11 @@ public class Projectile {
         lobbed = false;
         rotation = 0f;
         active = true;
+        this.owner = owner;
     }
 
     public void initMortar(Texture texture, Vector2 start, Vector2 impactPoint,
-                           float damage, float splashRadius, float travelSpeed) {
+                           float damage, float splashRadius, float travelSpeed, Tower owner) {
         this.texture = texture;
         position.set(start);
         startX = start.x;
@@ -47,6 +50,7 @@ public class Projectile {
         rotation = 0f;
         lobbed = true;
         active = true;
+        this.owner = owner;
     }
 
     public void update(float delta) {
@@ -59,7 +63,11 @@ public class Projectile {
         }
         float step = speed * delta;
         if (direction.len() <= step + 10f) {
-            target.damage(damage);
+            float dealt = target.damage(damage);
+
+            if (owner != null) {
+                owner.addLifetimeDamage(dealt);
+            }
             active = false;
         } else position.mulAdd(direction.nor(), step);
     }
@@ -73,8 +81,13 @@ public class Projectile {
                      startY + (destination.y - startY) * progress);
         if (progress >= 1f) {
             for (Enemy enemy : enemies) {
-                if (enemy.isActive() && enemy.getPosition().dst(destination) <= splashRadius)
-                    enemy.damage(damage);
+                if (enemy.isActive() && enemy.getPosition().dst(destination) <= splashRadius) {
+                    float dealt = enemy.damage(damage);
+
+                    if (owner != null) {
+                        owner.addLifetimeDamage(dealt);
+                    }
+                }
             }
             active = false;
             return true;

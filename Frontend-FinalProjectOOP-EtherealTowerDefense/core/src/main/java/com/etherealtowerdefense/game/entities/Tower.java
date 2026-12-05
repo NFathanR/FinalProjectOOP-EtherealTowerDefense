@@ -36,6 +36,8 @@ public class Tower {
     private String displayName = "Tower";
     private String elementName = "Physical";
     private String uniqueText = "";
+    private float lifetimeDamage = 0f;
+
     public static class StatLine {
         public final String label;
         public final Supplier<String> value;
@@ -68,6 +70,14 @@ public class Tower {
 
     public int getSellRefund() {
         return purchaseCost * 75 / 100;
+    }
+
+    public void addLifetimeDamage(float damage) {
+        lifetimeDamage += Math.max(0f, damage);
+    }
+
+    public float getLifetimeDamage() {
+        return lifetimeDamage;
     }
 
     public void update(float delta, List<Enemy> enemies) {

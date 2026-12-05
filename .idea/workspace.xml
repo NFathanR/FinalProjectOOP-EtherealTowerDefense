@@ -6,24 +6,27 @@
   <component name="ChangeListManager">
     <list default="true" id="e68fa743-00a5-4eb3-bc93-885484d6e276" name="Changes" comment="">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/.gitignore" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/assets/enemies/Alpeca.png" beforeDir="false" afterPath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/assets/enemies/Alpeca.png" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/assets/enemies/BlastCrawler.png" beforeDir="false" afterPath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/assets/enemies/BlastCrawler.png" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/assets/towers/caesarshield.png" beforeDir="false" afterPath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/assets/towers/caesarshield.png" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/assets/towers/cannon.png" beforeDir="false" afterPath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/assets/towers/cannon.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/assets/assets.txt" beforeDir="false" afterPath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/assets/assets.txt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/assets/enemies/EthericNightmare-FreddyFazbear.png" beforeDir="false" afterPath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/assets/enemies/EthericNightmare-FreddyFazbear.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/assets/enemies/Faun.png" beforeDir="false" afterPath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/assets/enemies/Faun.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/assets/enemies/Hoplitai.png" beforeDir="false" afterPath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/assets/enemies/Hoplitai.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/assets/icons/denny.png" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/core/src/main/java/com/etherealtowerdefense/game/EtherealTDGame.java" beforeDir="false" afterPath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/core/src/main/java/com/etherealtowerdefense/game/EtherealTDGame.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/core/src/main/java/com/etherealtowerdefense/game/WaveManager.java" beforeDir="false" afterPath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/core/src/main/java/com/etherealtowerdefense/game/WaveManager.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/core/src/main/java/com/etherealtowerdefense/game/audio/MusicManager.java" beforeDir="false" afterPath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/core/src/main/java/com/etherealtowerdefense/game/audio/MusicManager.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/core/src/main/java/com/etherealtowerdefense/game/commands/BuyTowerCommand.java" beforeDir="false" afterPath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/core/src/main/java/com/etherealtowerdefense/game/commands/BuyTowerCommand.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/core/src/main/java/com/etherealtowerdefense/game/commands/SpawnEnemyCommand.java" beforeDir="false" afterPath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/core/src/main/java/com/etherealtowerdefense/game/commands/SpawnEnemyCommand.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/core/src/main/java/com/etherealtowerdefense/game/entities/Enemy.java" beforeDir="false" afterPath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/core/src/main/java/com/etherealtowerdefense/game/entities/Enemy.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/core/src/main/java/com/etherealtowerdefense/game/entities/Projectile.java" beforeDir="false" afterPath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/core/src/main/java/com/etherealtowerdefense/game/entities/Projectile.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/core/src/main/java/com/etherealtowerdefense/game/entities/Tower.java" beforeDir="false" afterPath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/core/src/main/java/com/etherealtowerdefense/game/entities/Tower.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/core/src/main/java/com/etherealtowerdefense/game/entities/enemyType/common/Alpeca.java" beforeDir="false" afterPath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/core/src/main/java/com/etherealtowerdefense/game/entities/enemyType/common/Alpeca.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/core/src/main/java/com/etherealtowerdefense/game/entities/enemyType/common/BlastCrawler.java" beforeDir="false" afterPath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/core/src/main/java/com/etherealtowerdefense/game/entities/enemyType/common/BlastCrawler.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/core/src/main/java/com/etherealtowerdefense/game/entities/enemyType/common/Faun.java" beforeDir="false" afterPath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/core/src/main/java/com/etherealtowerdefense/game/entities/enemyType/common/Faun.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/core/src/main/java/com/etherealtowerdefense/game/entities/enemyType/common/Hoplitai.java" beforeDir="false" afterPath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/core/src/main/java/com/etherealtowerdefense/game/entities/enemyType/common/Hoplitai.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/core/src/main/java/com/etherealtowerdefense/game/entities/enemyType/elite/FreddyFazbear.java" beforeDir="false" afterPath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/core/src/main/java/com/etherealtowerdefense/game/entities/enemyType/elite/FreddyFazbear.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/core/src/main/java/com/etherealtowerdefense/game/entities/enemyType/elite/Girtablullu.java" beforeDir="false" afterPath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/core/src/main/java/com/etherealtowerdefense/game/entities/enemyType/elite/Girtablullu.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/core/src/main/java/com/etherealtowerdefense/game/map/GameMap.java" beforeDir="false" afterPath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/core/src/main/java/com/etherealtowerdefense/game/map/GameMap.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/core/src/main/java/com/etherealtowerdefense/game/strategies/AttackStrategy.java" beforeDir="false" afterPath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/core/src/main/java/com/etherealtowerdefense/game/strategies/AttackStrategy.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/core/src/main/java/com/etherealtowerdefense/game/ui/GameHUD.java" beforeDir="false" afterPath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/core/src/main/java/com/etherealtowerdefense/game/ui/GameHUD.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/core/src/main/java/com/etherealtowerdefense/game/pools/ProjectilePool.java" beforeDir="false" afterPath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/core/src/main/java/com/etherealtowerdefense/game/pools/ProjectilePool.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/core/src/main/java/com/etherealtowerdefense/game/strategies/CaesarShieldStrategy.java" beforeDir="false" afterPath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/core/src/main/java/com/etherealtowerdefense/game/strategies/CaesarShieldStrategy.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/core/src/main/java/com/etherealtowerdefense/game/strategies/CannonRotorStrategy.java" beforeDir="false" afterPath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/core/src/main/java/com/etherealtowerdefense/game/strategies/CannonRotorStrategy.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/core/src/main/java/com/etherealtowerdefense/game/strategies/CannonStrategy.java" beforeDir="false" afterPath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/core/src/main/java/com/etherealtowerdefense/game/strategies/CannonStrategy.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/core/src/main/java/com/etherealtowerdefense/game/strategies/MortarStrategy.java" beforeDir="false" afterPath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/core/src/main/java/com/etherealtowerdefense/game/strategies/MortarStrategy.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/core/src/main/java/com/etherealtowerdefense/game/ui/MainMenu.java" beforeDir="false" afterPath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/core/src/main/java/com/etherealtowerdefense/game/ui/MainMenu.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/core/src/main/java/com/etherealtowerdefense/game/ui/MapSelectionMenu.java" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/core/src/main/java/com/etherealtowerdefense/game/ui/TowerSidebar.java" beforeDir="false" afterPath="$PROJECT_DIR$/Frontend-FinalProjectOOP-EtherealTowerDefense/core/src/main/java/com/etherealtowerdefense/game/ui/TowerSidebar.java" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -48,12 +51,12 @@
     &quot;assignee&quot;: &quot;NowaeyLah&quot;
   }
 }</component>
-  <component name="GithubPullRequestsUISettings"><![CDATA[{
-  "selectedUrlAndAccountId": {
-    "url": "https://github.com/NFathanR/FinalProjectOOP-EtherealTowerDefense.git",
-    "accountId": "13c6be63-5a15-47ee-80d8-5eecd749baae"
+  <component name="GithubPullRequestsUISettings">{
+  &quot;selectedUrlAndAccountId&quot;: {
+    &quot;url&quot;: &quot;https://github.com/NFathanR/FinalProjectOOP-EtherealTowerDefense.git&quot;,
+    &quot;accountId&quot;: &quot;13c6be63-5a15-47ee-80d8-5eecd749baae&quot;
   }
-}]]></component>
+}</component>
   <component name="ProjectColorInfo">{
   &quot;associatedIndex&quot;: 7,
   &quot;fromUser&quot;: false
@@ -87,9 +90,9 @@
     <configuration name="EtherealTowerDefense-repo" type="GradleRunConfiguration" factoryName="Gradle" temporary="true">
       <ExternalSystemSettings>
         <option name="executionName" />
-        <option name="externalProjectPath" value="$PROJECT_DIR$" />
+        <option name="externalProjectPath" value="$PROJECT_DIR$/lwjgl3" />
         <option name="externalSystemIdString" value="GRADLE" />
-        <option name="scriptParameters" />
+        <option name="scriptParameters" value="" />
         <option name="taskDescriptions">
           <list />
         </option>
@@ -133,5 +136,16 @@
   </component>
   <component name="TypeScriptGeneratedFilesManager">
     <option name="version" value="3" />
+  </component>
+  <component name="Vcs.Log.Tabs.Properties">
+    <option name="TAB_STATES">
+      <map>
+        <entry key="MAIN">
+          <value>
+            <State />
+          </value>
+        </entry>
+      </map>
+    </option>
   </component>
 </project>

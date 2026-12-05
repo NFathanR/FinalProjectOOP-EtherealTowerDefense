@@ -339,7 +339,9 @@ public class TowerSidebar extends Table implements Disposable {
 
         nameLabel.setText(tower.getDisplayName());
         elementLabel.setText(tower.getElementName());
-        uniqueLabel.setText(tower.getUniqueText());
+        uniqueLabel.setText(
+            "Lifetime Damage: " + Math.round(tower.getLifetimeDamage())
+        );
 
         towerIcon.setDrawable(
             new TextureRegionDrawable(
@@ -417,4 +419,15 @@ public class TowerSidebar extends Table implements Disposable {
         sellDenny.setVisible(confirmingSell);
     }
     @Override public void dispose() { for(Texture t:textures)t.dispose(); font.dispose(); smallFont.dispose(); }
+
+    @Override
+    public void act(float delta) {
+        super.act(delta);
+
+        if (tower != null) {
+            uniqueLabel.setText(
+                "Lifetime Damage: " + Math.round(tower.getLifetimeDamage())
+            );
+        }
+    }
 }

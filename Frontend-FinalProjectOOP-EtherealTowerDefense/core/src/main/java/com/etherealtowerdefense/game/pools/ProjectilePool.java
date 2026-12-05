@@ -9,6 +9,7 @@ import com.etherealtowerdefense.game.entities.Enemy;
 import com.etherealtowerdefense.game.entities.Projectile;
 import java.util.ArrayList;
 import java.util.List;
+import com.etherealtowerdefense.game.entities.Tower;
 
 public class ProjectilePool extends Pool<Projectile> {
     private final List<Projectile> active = new ArrayList<>();
@@ -18,17 +19,21 @@ public class ProjectilePool extends Pool<Projectile> {
         this.splashIndicators = splashIndicators;
     }
 
-    public Projectile obtain(Texture texture, Vector2 start, Enemy target, float speed, float damage) {
+    public Projectile obtain(Texture texture, Vector2 start, Enemy target,
+                             float speed, float damage, Tower owner) {
         Projectile projectile = super.obtain();
-        projectile.init(texture, start, target, speed, damage);
+        projectile.init(texture, start, target, speed, damage, owner);
         active.add(projectile);
         return projectile;
     }
 
-    public Projectile obtainMortar(Texture texture, Vector2 start, Vector2 impactPoint,
-                                   float damage, float splashRadius, float travelSpeed) {
+    public Projectile obtainMortar(Texture texture, Vector2 start,
+                                   Vector2 impactPoint, float damage,
+                                   float splashRadius, float travelSpeed,
+                                   Tower owner) {
         Projectile projectile = super.obtain();
-        projectile.initMortar(texture, start, impactPoint, damage, splashRadius, travelSpeed);
+        projectile.initMortar(texture, start, impactPoint, damage,
+            splashRadius, travelSpeed, owner);
         projectile.setMortarStart(start);
         active.add(projectile);
         return projectile;
