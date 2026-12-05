@@ -7,6 +7,7 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.NinePatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.math.Interpolation;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
@@ -16,16 +17,16 @@ import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.actions.Actions;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
-import com.badlogic.gdx.scenes.scene2d.ui.ProgressBar;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
-import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
 import com.badlogic.gdx.scenes.scene2d.utils.Drawable;
+import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.scenes.scene2d.utils.NinePatchDrawable;
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
 import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import com.etherealtowerdefense.game.entities.Tower;
+import com.etherealtowerdefense.game.entities.Enemy;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -53,14 +54,7 @@ public class GameHUD implements Disposable {
         void onTowerSelected(String towerId);
     }
 
-    private static final float BAR_WIDTH = 240f;
-    private static final float BAR_HEIGHT = 18f;
     private static final float RACK_HEIGHT = 180f;
-    private static final float SLOT_WIDTH = 160f;
-    private static final float SLOT_HEIGHT = 140f;
-    private static final float SLOT_PITCH = 178f;
-    private static final float SLOT_LEFT = 26f;
-    private static final float SLOT_BOTTOM = 20f;
     private static final float START_BUTTON_WIDTH = 220f;
     private static final float START_BUTTON_HEIGHT = 42f;
     private static final float TOP_MARGIN = 12f;
@@ -72,20 +66,28 @@ public class GameHUD implements Disposable {
     private final TextureRegionDrawable white;
     private final List<Texture> extraTextures = new ArrayList<>();
 
-    private final ProgressBar.ProgressBarStyle hpStyle;
-    private final ProgressBar hpBar;
-    private final Drawable hpGreen, hpYellow, hpRed;
-    private final Label hpLabel;
+    // Image-based gameplay health bars.
+    private final Texture bottomBarTexture;
+    private final Texture baseHpEmptyTexture;
+    private final Texture baseHpFullTexture;
+    private final Texture dennyCounterTexture;
+    private final BitmapFont dennyCounterFont;
+    private final DennyCounterActor dennyCounterActor;
+    private final BottomBarUI bottomBarUI;
+    private final HealthBarsActor healthBarsActor;
+    private static final float BASE_SKEW = 15f;
+    private final BossBarUI bossBarUI;
+
     private final Texture dennyTexture;
     private final TextureRegionDrawable denny;
     private final Label.LabelStyle dennyStyle;
     private final Label dennyLabel;
     private final List<TowerOption> options;
-    private final List<TextButton> buttons = new ArrayList<>();
+    private final TowerCardUI towerCardUI;
     private final TowerSelectListener listener;
     private final TowerSidebar towerSidebar;
     private String selectedId;
-    private TextButton startWaveButton;
+    private int dennyAmount;
 
     public GameHUD(Viewport viewport, List<TowerOption> options,
                    TowerSelectListener listener, TowerSidebar.ActionsListener sidebarListener) {
@@ -103,79 +105,23 @@ public class GameHUD implements Disposable {
         white = new TextureRegionDrawable(new TextureRegion(whiteTexture));
 
         font = FontFactory.create(22f);
-        Label.LabelStyle labelStyle = new Label.LabelStyle(font, Color.WHITE);
-
         dennyTexture = new Texture(Gdx.files.internal("icons/icon_denny.png"));
         dennyTexture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
         denny = new TextureRegionDrawable(new TextureRegion(dennyTexture));
         dennyStyle = new Label.LabelStyle(font, Color.WHITE);
         dennyLabel = new Label("0", dennyStyle);
+        dennyCounterTexture = loadHudTexture("ui/gameplay/denny_counter.png");
+        dennyCounterFont = FontFactory.create(24f);
 
-        TextButton.TextButtonStyle buttonStyle = new TextButton.TextButtonStyle();
-        buttonStyle.font = font;
-        buttonStyle.fontColor = Color.WHITE;
-        buttonStyle.disabledFontColor = Color.LIGHT_GRAY;
-        buttonStyle.up = bordered(new Color(.58f,.61f,.66f,1f), new Color(.80f,.83f,.87f,1f));
-        buttonStyle.down = bordered(new Color(.40f,.44f,.50f,1f), new Color(.68f,.72f,.78f,1f));
-        buttonStyle.checked = bordered(new Color(.58f,.61f,.66f,1f), new Color(.94f,.96f,1f,1f));
-        buttonStyle.disabled = bordered(new Color(.30f,.32f,.36f,1f), new Color(.48f,.50f,.54f,1f));
+        bottomBarTexture = loadHudTexture("ui/gameplay/bottom_bar.png");
+        baseHpEmptyTexture = loadHudTexture("ui/healthbars/base/base_healthbar_empty.png");
+        baseHpFullTexture = loadHudTexture("ui/healthbars/base/base_healthbar_full.png");
 
-        hpGreen = tinted(new Color(.25f,.80f,.30f,1f), 0f, BAR_HEIGHT);
-        hpYellow = tinted(new Color(.95f,.80f,.20f,1f), 0f, BAR_HEIGHT);
-        hpRed = tinted(new Color(.85f,.20f,.20f,1f), 0f, BAR_HEIGHT);
-        hpStyle = new ProgressBar.ProgressBarStyle();
-        hpStyle.background = tinted(new Color(.15f,.15f,.15f,.9f), 0f, BAR_HEIGHT);
-        hpStyle.knobBefore = hpGreen;
-        hpBar = new ProgressBar(0f, 1f, .001f, false, hpStyle);
-        hpBar.setAnimateDuration(.25f);
-        hpLabel = new Label("", labelStyle);
-
-        Table towerBar = new Table();
-        towerBar.left().bottom();
-        towerBar.setTouchable(Touchable.enabled);
-        towerBar.addListener(new InputListener() {
-            @Override public boolean touchDown(InputEvent event, float x, float y, int pointer, int button) {
-                return true;
-            }
-        });
-        float rackContentWidth = options.size() * SLOT_WIDTH + Math.max(0, options.size() - 1) * (SLOT_PITCH - SLOT_WIDTH);
-        float firstSlotPadding = Math.max(0f, (1600f - rackContentWidth) / 2f);
-        for (final TowerOption option : this.options) {
-            String buttonText = option.cost > 0
-                ? option.name + "\n" + option.cost + " Denny"
-                : option.name;
-            TextButton button = new TextButton(buttonText, buttonStyle);
-            button.setTransform(true);
-            button.setOrigin(com.badlogic.gdx.utils.Align.center);
-
-            button.getLabel().setFontScale(0.75f);
-            button.getLabel().setWrap(true);
-            button.getLabel().setAlignment(com.badlogic.gdx.utils.Align.center);
-
-            button.setProgrammaticChangeEvents(false);
-            button.addListener(new ChangeListener() {
-                @Override public void changed(ChangeEvent event, Actor actor) {
-                    select(option.id.equals(selectedId) ? null : option.id);
-                }
-            });
-
-            buttons.add(button);
-            towerBar.add(button).size(SLOT_WIDTH, SLOT_HEIGHT)
-                .padLeft(buttons.size() == 1 ? firstSlotPadding : SLOT_PITCH - SLOT_WIDTH)
-                .padBottom(SLOT_BOTTOM);
-        }
-
-        // Susunan layar: baris atas (HP), pengisi ruang, menu tower di bawah.
-        Table hpBox = new Table();
-        hpBox.add(hpLabel).left().row();
-        hpBox.add(hpBar).width(BAR_WIDTH).height(BAR_HEIGHT).left().padTop(4f);
-        Table dennyBox = new Table();
-        dennyBox.add(new Image(denny)).size(28f);
-        dennyBox.add(dennyLabel).padLeft(8f);
+        // The old text-button tower rack is replaced by the dynamic image-card rack.
         Table top = new Table();
-        top.add(hpBox).left().top();
+        top.add().left().top();
         top.add().expandX();
-        top.add(dennyBox).right().top().padTop(48f).padRight(10f);
+        top.add().right().top();
 
         Table topArea = new Table();
         topArea.add(top).growX().pad(12f).row();
@@ -193,10 +139,20 @@ public class GameHUD implements Disposable {
         root.add().width(320f).growY();
         root.row();
 
-        root.add(towerBar).colspan(2).width(1600f)
-            .height(RACK_HEIGHT).growX();
-
+        stage.addActor(new BottomBarBackgroundActor());
         stage.addActor(root);
+
+        healthBarsActor = new HealthBarsActor();
+        bottomBarUI = new BottomBarUI(worldMinY, viewport.getWorldWidth());
+        stage.addActor(bottomBarUI);
+        towerCardUI = new TowerCardUI(this.options, id -> select(id),
+            worldMinY, viewport.getWorldWidth(), viewport.getWorldHeight());
+        stage.addActor(towerCardUI);
+        dennyCounterActor = new DennyCounterActor();
+        stage.addActor(dennyCounterActor);
+        stage.addActor(healthBarsActor);
+        bossBarUI = new BossBarUI();
+        stage.addActor(bossBarUI);
 
         towerSidebar = new TowerSidebar(sidebarListener);
         stage.addActor(towerSidebar);
@@ -204,16 +160,29 @@ public class GameHUD implements Disposable {
         updateCamera();
     }
 
+    private Texture loadHudTexture(String path) {
+        Texture texture = new Texture(Gdx.files.internal(path));
+        texture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+        extraTextures.add(texture);
+        return texture;
+    }
+
+    public void updateBossHealthBars(List<Enemy> enemies, com.badlogic.gdx.math.Vector2 basePosition) {
+        if (bossBarUI != null) bossBarUI.setBosses(enemies, basePosition);
+    }
+
     public void onBaseHpChanged(int current, int max) {
         int safeMax = Math.max(max, 1);
         int safeCurrent = Math.max(0, Math.min(current, safeMax));
         float percent = safeCurrent / (float) safeMax;
-        hpBar.setValue(percent);
-        hpLabel.setText("Base HP: " + safeCurrent + " / " + safeMax);
-        hpStyle.knobBefore = percent > .5f ? hpGreen : (percent > .25f ? hpYellow : hpRed);
+        if (healthBarsActor != null) healthBarsActor.baseFraction = percent;
     }
 
-    public void onDennyChanged(int amount) { dennyLabel.setText(String.valueOf(amount)); }
+    public void onDennyChanged(int amount) {
+        dennyAmount = Math.max(0, amount);
+        dennyLabel.setText(String.valueOf(dennyAmount));
+        towerCardUI.setDennyAmount(dennyAmount);
+    }
 
     public void showDennyPopup(float worldX, float worldY, int amount) {
         Table popup = new Table();
@@ -231,52 +200,40 @@ public class GameHUD implements Disposable {
         stage.addActor(popup);
     }
 
-    public void setSelectedTower(String id) { selectedId = id; refreshSelection(); }
-
-    /** Red shake feedback for an unaffordable tower; works for mouse and keyboard selection. */
-    public void shakeTowerSelector(String id) {
-        for (int i = 0; i < options.size(); i++) {
-            if (!options.get(i).id.equals(id)) continue;
-
-            TextButton button = buttons.get(i);
-            button.clearActions();
-            button.setColor(Color.RED);
-            button.addAction(Actions.sequence(
-                Actions.delay(0.08f),
-                Actions.color(Color.WHITE, 0.28f)
-            ));
-            return;
-        }
+    public void setSelectedTower(String id) {
+        selectedId = id;
+        towerCardUI.setSelectedTower(id);
     }
-    public void clearSelection() { setSelectedTower(null); towerSidebar.hide(); }
+
+    /** Briefly fades the selected card into its insufficient-funds appearance. */
+    public void shakeTowerSelector(String id) {
+        towerCardUI.flashInsufficient(id);
+    }
+
+    public void clearSelection() {
+        setSelectedTower(null);
+        towerSidebar.hide();
+    }
     public void showTowerSidebar(Tower tower) { towerSidebar.show(tower); }
     public String getSelectedTowerId() { return selectedId; }
 
-    /** Adds the manual wave-start control. Boss testing is done with keyboard L. */
+    /** Connects the bottom-bar play button to the game's wave-start action. */
     public void setWaveControls(Runnable startWave) {
-        TextButton.TextButtonStyle style = new TextButton.TextButtonStyle();
-        style.font = font;
-        style.fontColor = Color.WHITE;
-        style.up = bordered(new Color(.18f, .48f, .25f, 1f), new Color(.72f, .88f, .74f, 1f));
-        style.down = bordered(new Color(.12f, .34f, .18f, 1f), Color.WHITE);
-        style.disabled = bordered(new Color(.28f, .28f, .28f, 1f), Color.GRAY);
-
-        Table controls = new Table();
-        startWaveButton = new TextButton("Start Next Wave", style);
-        startWaveButton.addListener(new ChangeListener() {
-            @Override public void changed(ChangeEvent event, Actor actor) {
-                if (startWave != null) startWave.run();
-            }
-        });
-        controls.add(startWaveButton).width(START_BUTTON_WIDTH).height(START_BUTTON_HEIGHT);
-        // Beri ukuran eksplisit supaya tombol tidak "melayang" di titik tengah tabel berukuran 0.
-        controls.setSize(START_BUTTON_WIDTH, START_BUTTON_HEIGHT);
-        // Tepi atas layar HUD = worldMinY + worldHeight (bukan 0), jadi tombol menempel di atas.
-        float screenTop = worldMinY + stage.getViewport().getWorldHeight();
-        controls.setPosition((stage.getViewport().getWorldWidth() - START_BUTTON_WIDTH) / 2f,
-            screenTop - TOP_MARGIN - START_BUTTON_HEIGHT);
-        stage.addActor(controls);
+        bottomBarUI.setPlayAction(startWave);
     }
+
+    public void setBottomBarListener(BottomBarUI.Listener listener) {
+        bottomBarUI.setListener(listener);
+    }
+
+    public void updateBottomBar(boolean waveActive, int wave) {
+        bottomBarUI.setWaveStatus(waveActive, wave);
+    }
+
+    public boolean isAutoplayEnabled() { return bottomBarUI.isAutoplayEnabled(); }
+    public float getSpeedMultiplier() { return bottomBarUI.getSpeedMultiplier(); }
+    public void togglePauseFromKeyboard() { bottomBarUI.togglePauseFromKeyboard(); }
+    public void resetPlaybackControls() { bottomBarUI.resetControls(); }
 
     public Stage getStage() { return stage; }
     public void render(float delta) { stage.getViewport().apply(); stage.act(delta); stage.draw(); }
@@ -300,19 +257,166 @@ public class GameHUD implements Disposable {
 
     @Override public void dispose() {
         stage.dispose();
+        bossBarUI.dispose();
+        bottomBarUI.dispose();
+        towerCardUI.dispose();
+        dennyCounterFont.dispose();
         whiteTexture.dispose();
         dennyTexture.dispose();
         for (Texture texture : extraTextures) texture.dispose();
         towerSidebar.dispose();
     }
 
-    private void select(String id) {
-        selectedId = id;
-        refreshSelection();
-        if (listener != null) listener.onTowerSelected(id);
+    private final class BottomBarBackgroundActor extends Actor {
+        private BottomBarBackgroundActor() {
+            setTouchable(Touchable.disabled);
+            setBounds(0f, worldMinY, stage.getViewport().getWorldWidth(), 187f);
+        }
+
+        @Override
+        public void draw(Batch batch, float parentAlpha) {
+            batch.setColor(Color.WHITE);
+            batch.draw(bottomBarTexture, getX(), getY(), 1600f, 187f);
+        }
     }
-    private void refreshSelection() {
-        for (int i=0;i<buttons.size();i++) buttons.get(i).setChecked(options.get(i).id.equals(selectedId));
+
+    private final class DennyCounterActor extends Actor {
+        private DennyCounterActor() {
+            setTouchable(Touchable.disabled);
+            setBounds(0f, worldMinY, stage.getViewport().getWorldWidth(),
+                stage.getViewport().getWorldHeight());
+        }
+
+        @Override
+        public void draw(Batch batch, float parentAlpha) {
+            float top = worldMinY + stage.getViewport().getWorldHeight();
+            float counterX = 38f;
+            float counterY = top - 174f;
+            batch.setColor(Color.WHITE);
+            batch.draw(dennyCounterTexture, counterX, counterY, 226f, 62f);
+
+            String value = String.valueOf(dennyAmount);
+            int digits = Math.max(8, value.length());
+            String padded = value;
+            while (padded.length() < digits) padded = "0" + padded;
+
+            float scale = Math.min(1f, 8f / (float) digits);
+            dennyCounterFont.getData().setScale(scale);
+            float availableLeft = counterX + 60f;
+            float availableWidth = 145f;
+            GlyphLayout layout = new GlyphLayout();
+            layout.setText(dennyCounterFont, padded);
+            float totalWidth = layout.width;
+            float drawX = availableLeft + (availableWidth - totalWidth) / 2f;
+            float baseline = counterY + (60f - dennyCounterFont.getCapHeight()) / 2f + 20f;
+            int leadingZeros = digits - value.length();
+            String grey = padded.substring(0, leadingZeros);
+            String whiteDigits = padded.substring(leadingZeros);
+
+            dennyCounterFont.setColor(Color.GRAY);
+            dennyCounterFont.draw(batch, grey, drawX, baseline);
+            GlyphLayout greyLayout = new GlyphLayout();
+            greyLayout.setText(dennyCounterFont, grey);
+            drawX += greyLayout.width;
+            dennyCounterFont.setColor(Color.WHITE);
+            dennyCounterFont.draw(batch, whiteDigits, drawX, baseline);
+            dennyCounterFont.setColor(Color.WHITE);
+            dennyCounterFont.getData().setScale(1f);
+        }
+    }
+
+    private final class HealthBarsActor extends Actor {
+        private float baseFraction = 1f;
+        private static final float BASE_X = 48f;
+        private static final float BASE_WIDTH = 494f;
+        private static final float BASE_HEIGHT = 54f;
+
+        HealthBarsActor() {
+            setTouchable(Touchable.disabled);
+            setBounds(0f, worldMinY, stage.getViewport().getWorldWidth(),
+                stage.getViewport().getWorldHeight());
+        }
+
+        @Override
+        public void draw(Batch batch, float parentAlpha) {
+            float top = worldMinY + stage.getViewport().getWorldHeight();
+            float baseY = top - BASE_HEIGHT - 24f;
+            // Empty frame is always drawn, including at 100% HP.
+            batch.setColor(Color.WHITE);
+            batch.draw(baseHpEmptyTexture, BASE_X, baseY, BASE_WIDTH, BASE_HEIGHT);
+            drawCroppedFill(batch, baseHpFullTexture, BASE_X, baseY,
+                BASE_WIDTH, BASE_HEIGHT, 60f, 488f, 7f, 31f,
+                baseFraction, true, BASE_SKEW);
+        }
+
+        private void drawCroppedFill(Batch batch, Texture texture,
+                                     float x, float y, float width, float height,
+                                     float leftPx, float rightPx, float topPx, float bottomPx,
+                                     float fraction, boolean fillFromLeft, float skew) {
+
+            fraction = Math.max(0f, Math.min(1f, fraction));
+            if (fraction <= 0f) return;
+
+            float sourceWidth = rightPx - leftPx;
+            float visibleWidth = sourceWidth * fraction;
+
+            float bottom = y;
+            float top = y + height;
+
+            float left = x + leftPx;
+            float right = left + visibleWidth;
+
+            // Fixed-angle clipping boundary.
+            float clipBottom;
+            float clipTop;
+
+            if (fillFromLeft) {
+                clipBottom = right - skew;
+                clipTop = right + skew;
+            } else {
+                clipBottom = left - skew;
+                clipTop = left + skew;
+            }
+
+            // No diagonal clipping at full health.
+            if (fraction >= 0.999f) {
+                clipBottom = right;
+                clipTop = right;
+            }
+
+            float uLeft = leftPx / texture.getWidth();
+            float uRight = (leftPx + visibleWidth) / texture.getWidth();
+
+            float uClipBottom = (clipBottom - x) / texture.getWidth();
+            float uClipTop = (clipTop - x) / texture.getWidth();
+
+            float color = Color.WHITE.toFloatBits();
+
+            float[] vertices;
+
+            if (fillFromLeft) {
+                vertices = new float[] {
+                    left, bottom, color, uLeft, 1f,
+                    clipBottom, bottom, color, uClipBottom, 1f,
+                    clipTop, top, color, uClipTop, 0f,
+                    left, top, color, uLeft, 0f
+                };
+            } else {
+                vertices = new float[] {
+                    clipBottom, bottom, color, uClipBottom, 1f,
+                    right, bottom, color, uRight, 1f,
+                    right, top, color, uRight, 0f,
+                    clipTop, top, color, uClipTop, 0f
+                };
+            }
+
+            batch.draw(texture, vertices, 0, vertices.length);
+        }
+    }
+
+    private void select(String id) {
+        setSelectedTower(id);
+        if (listener != null) listener.onTowerSelected(id);
     }
     private Drawable bordered(Color fill, Color border) {
         Pixmap pixmap = new Pixmap(12,12,Pixmap.Format.RGBA8888);
@@ -322,10 +426,5 @@ public class GameHUD implements Disposable {
         extraTextures.add(texture);
         return new com.badlogic.gdx.scenes.scene2d.utils.NinePatchDrawable(
             new com.badlogic.gdx.graphics.g2d.NinePatch(texture,4,4,4,4));
-    }
-    private Drawable tinted(Color color, float minWidth, float minHeight) {
-        Drawable drawable = white.tint(color);
-        drawable.setMinWidth(minWidth); drawable.setMinHeight(minHeight);
-        return drawable;
     }
 }
