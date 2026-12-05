@@ -35,7 +35,7 @@ public class CannonStrategy implements AttackStrategy {
     @Override
     public void fire(Tower tower, Enemy target) {
         tower.triggerRecoil();
-        pool.obtain(projectile, tower.getPosition(), target, projectileSpeed, damage);
+        pool.obtain(projectile, tower.getPosition(), target, projectileSpeed, damage, tower);
     }
 
     @Override

@@ -121,7 +121,7 @@ public class CannonRotorStrategy implements AttackStrategy {
             MathUtils.cos(perpendicular) * side,
             MathUtils.sin(perpendicular) * side
         );
-        pool.obtain(projectile, spawn, target, PROJECTILE_SPEED, 37f);
+        pool.obtain(projectile, spawn, target, PROJECTILE_SPEED, 37f, tower);
         tower.triggerRecoil();
         barrel = -barrel;
     }

@@ -26,6 +26,8 @@ public class Girtablullu extends Enemy {
 
     public Girtablullu(Texture texture, List<Vector2> path) {
         super(texture, path, BASE_SPEED, BASE_HP, BASE_DAMAGE, DENNY_REWARD);
+
+        renderWidth = renderHeight = 250f;
     }
     @Override
     public void update(float delta) {
@@ -43,27 +45,42 @@ public class Girtablullu extends Enemy {
     }
 
     @Override
-    public void damage(float amount) {
-        if (!active || amount <= 0f) return;
+    public float damage(float amount) {
+        if (!active || amount <= 0f) return 0f;
+
         hitFlashTimer = 0.12f;
         shakeTimer = 0.18f;
 
-        if (!shieldActivated && health <= maxHealth * 0.20f) activateShield();
+        if (!shieldActivated && health <= maxHealth * 0.20f) {
+            activateShield();
+        }
 
         float remainingDamage = amount;
+
         if (shieldActivated && shieldTimer > 0f && shieldHp > 0f) {
             float absorbed = Math.min(shieldHp, remainingDamage);
             shieldHp -= absorbed;
             remainingDamage -= absorbed;
         }
-        if (remainingDamage > 0f) health -= remainingDamage;
+
+        float actualDamage = Math.min(health, remainingDamage);
+
+        if (actualDamage > 0f) {
+            health -= actualDamage;
+        }
 
         updateSpeedStage();
+
         if (health <= 0f) {
             killedDuringShield = shieldActivated && shieldTimer > 0f;
             active = false;
         }
-        if (!shieldActivated && health <= maxHealth * 0.20f && health > 0f) activateShield();
+
+        if (!shieldActivated && health <= maxHealth * 0.20f && health > 0f) {
+            activateShield();
+        }
+
+        return actualDamage;
     }
 
     private void activateShield() {

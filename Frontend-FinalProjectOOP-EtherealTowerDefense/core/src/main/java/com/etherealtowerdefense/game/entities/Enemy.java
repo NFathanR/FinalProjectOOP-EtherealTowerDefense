@@ -184,8 +184,12 @@ public class Enemy {
 
     public void applyTowerEffects(List<Tower> towers) { }
 
-    public void damage(float amount) {
-        health -= amount;
+    public float damage(float amount) {
+        if (!active || amount <= 0f) return 0f;
+
+        float actualDamage = Math.min(health, amount);
+
+        health -= actualDamage;
 
         hitFlashTimer = FLASH_DURATION;
         shakeTimer = SHAKE_DURATION;
@@ -193,6 +197,8 @@ public class Enemy {
         if (health <= 0) {
             active = false;
         }
+
+        return actualDamage;
     }
 
     public boolean isActive() { return active; }

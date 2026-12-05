@@ -18,6 +18,8 @@ public class FreddyFazbear extends Enemy {
 
     public FreddyFazbear(Texture texture, List<Vector2> path) {
         super(texture, path, BASE_SPEED, BASE_HP, BASE_DAMAGE, DENNY_REWARD);
+
+        renderWidth = renderHeight = 100f;
     }
 
     @Override

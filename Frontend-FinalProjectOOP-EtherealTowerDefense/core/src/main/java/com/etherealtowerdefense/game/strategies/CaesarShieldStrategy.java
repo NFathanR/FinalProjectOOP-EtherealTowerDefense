@@ -214,7 +214,8 @@ public class CaesarShieldStrategy implements AttackStrategy {
                 continue;
             }
 
-            enemy.damage(damage);
+            float dealt = enemy.damage(damage);
+            tower.addLifetimeDamage(dealt);
             hitThisAttack.add(enemy);
 
             if (!enemy.isBoss()) {
