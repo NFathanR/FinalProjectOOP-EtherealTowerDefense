@@ -10,8 +10,8 @@ import java.util.List;
 public class Girtablullu extends Enemy {
     public static final float BASE_HP = 1800f;
     public static final float BASE_SPEED = 70f;
-    public static final float SHIELD_HP_RATIO = 0.30f;
-    public static final float SHIELD_DURATION = 30f;
+    public static final float SHIELD_HP_RATIO = 0.25f;
+    public static final float SHIELD_DURATION = 18f;
     public static final float EXPLOSION_RADIUS = 330f;
     public static final float EXPLOSION_DAMAGE = 200f;
     public static final int BASE_DAMAGE = 100;
@@ -113,6 +113,7 @@ public class Girtablullu extends Enemy {
 
     @Override public boolean isBoss() { return true; }
     public boolean isShieldActive() { return shieldActivated && shieldTimer > 0f && shieldHp > 0f; }
+    public boolean isShieldActivated() { return shieldActivated && shieldTimer > 0f; }
     public float getShieldHp() { return Math.max(0f, shieldHp); }
     public float getShieldTimer() { return Math.max(0f, shieldTimer); }
     public boolean hasDisappeared() { return disappeared; }
