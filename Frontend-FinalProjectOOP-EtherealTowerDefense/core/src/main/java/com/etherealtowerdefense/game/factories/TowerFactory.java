@@ -10,6 +10,7 @@ import com.etherealtowerdefense.game.entities.Tower;
 import com.etherealtowerdefense.game.pools.ProjectilePool;
 import com.etherealtowerdefense.game.effects.SplashIndicatorManager;
 import com.etherealtowerdefense.game.strategies.*;
+import com.etherealtowerdefense.game.audio.SoundManager;
 
 public class TowerFactory implements Disposable {
 
@@ -23,6 +24,7 @@ public class TowerFactory implements Disposable {
     private final Texture caesarShield;
     private final SplashIndicatorManager splashIndicators;
     private final Map<String, Texture> elementalTextures = new HashMap<>();
+    private final SoundManager soundManager; // SFX tower (SEN)
 
     public TowerFactory(
         ProjectilePool p,
@@ -33,7 +35,8 @@ public class TowerFactory implements Disposable {
         Texture m,
         Texture mr,
         Texture cs,
-        SplashIndicatorManager splashIndicators
+        SplashIndicatorManager splashIndicators,
+        SoundManager soundManager
     ) {
         projectiles = p;
         cannon = c;
@@ -73,11 +76,12 @@ public class TowerFactory implements Disposable {
     public void dispose() {
         for (Texture texture : elementalTextures.values()) texture.dispose();
         elementalTextures.clear();
+        this.soundManager = soundManager; // Menyimpan referensi SFX
     }
 
     public Tower createCannon() {
         Tower tower = new Tower(cannon, 250, 325, 90, 200f,
-            new CannonStrategy(projectiles, cannonball));
+            new CannonStrategy(projectiles, cannonball, soundManager));
         tower.setDisplayInfo("Cannon", "Physical", "Long-range artillery");
         attachElementTextures(tower, "cannon");
         return tower;
@@ -85,7 +89,7 @@ public class TowerFactory implements Disposable {
 
     public Tower createCannonRotor() {
         Tower tower = new Tower(cannonRotor, 250, 325, 90, 170f,
-            new CannonRotorStrategy(projectiles, rotorBullet));
+            new CannonRotorStrategy(projectiles, rotorBullet, soundManager));
         tower.setDisplayInfo("Cannon Rotor", "Physical", "Double-barrel burst artillery");
         attachElementTextures(tower, "cannonrotor");
         return tower;
@@ -93,7 +97,7 @@ public class TowerFactory implements Disposable {
 
     public Tower createCaesarShield() {
         Tower tower = new Tower(caesarShield, 250, 250, 110, 105,
-            new CaesarShieldStrategy(splashIndicators));
+            new CaesarShieldStrategy(splashIndicators, soundManager));
         tower.setDisplayInfo("Caesar Shield", "Physical", "Defensive support");
         attachElementTextures(tower, "caesarshield");
         return tower;
@@ -101,7 +105,7 @@ public class TowerFactory implements Disposable {
 
     public Tower createMortar() {
         Tower tower = new Tower(mortar, 250, 300, 90, 330,
-            new MortarStrategy(projectiles, mortarRound));
+            new MortarStrategy(projectiles, mortarRound, soundManager));
         tower.setDisplayInfo("Mortar", "Physical", "Area damage artillery");
         attachElementTextures(tower, "mortar");
         return tower;

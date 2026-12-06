@@ -10,6 +10,7 @@ import com.etherealtowerdefense.game.effects.SplashIndicatorManager;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import com.etherealtowerdefense.game.audio.SoundManager;
 
 public class CaesarShieldStrategy implements AttackStrategy {
 
@@ -43,8 +44,10 @@ public class CaesarShieldStrategy implements AttackStrategy {
     private float windupStartRotation;
     private float spinStartRotation;
 
-    public CaesarShieldStrategy(SplashIndicatorManager splashIndicators) {
-        this(splashIndicators, 1.8f, 35f, 95f, 0.35f, 30f, 1f, 1440f, 260f);
+    private final SoundManager soundManager;
+
+    public CaesarShieldStrategy(SplashIndicatorManager splashIndicators, SoundManager soundManager) {
+        this(splashIndicators, 1.8f, 35f, 95f, 0.35f, 30f, 1f, 1440f, 260f, soundManager);
     }
 
     public CaesarShieldStrategy(
@@ -56,7 +59,8 @@ public class CaesarShieldStrategy implements AttackStrategy {
         float windupAngle,
         float spinDuration,
         float totalSpinDegrees,
-        float knockbackStrength
+        float knockbackStrength,
+        SoundManager soundManager
     ) {
         this.splashIndicators = splashIndicators;
         this.fireInterval = fireInterval;
@@ -67,6 +71,7 @@ public class CaesarShieldStrategy implements AttackStrategy {
         this.spinDuration = spinDuration;
         this.totalSpinDegrees = totalSpinDegrees;
         this.knockbackStrength = knockbackStrength;
+        this.soundManager = soundManager;
     }
 
     @Override
@@ -112,6 +117,7 @@ public class CaesarShieldStrategy implements AttackStrategy {
 
                 splashIndicators.spawn(tower.getPosition(), splashRadius);
                 hitThisAttack.clear();
+                soundManager.playCaesarAttack(); //sfx serangan SEN
             }
 
             return;
@@ -183,6 +189,7 @@ public class CaesarShieldStrategy implements AttackStrategy {
         phaseElapsed = 0f;
         phase = Phase.WINDUP;
         cooldown = fireInterval;
+        soundManager.playCaesarWindup(); //bersiap menyeranh sfxx SEN
     }
 
     /**
@@ -234,6 +241,11 @@ public class CaesarShieldStrategy implements AttackStrategy {
             if ("fire".equals(element)) enemy.applyBurn(3f, 8f);
             if ("ice".equals(element)) enemy.applySlow(3f);
             if ("ether".equals(element) && swingCount % 3 == 0) enemy.applyStun(3f);
+
+            // sfx ketika serangan menghasilkan damage SEN
+            if (dealt > 0f) {
+                soundManager.playCaesarHit();
+            }
 
             if (!enemy.isBoss()) {
                 knockbackDirection

@@ -69,6 +69,11 @@ public class Girtablullu extends Enemy {
 
         if (actualDamage > 0f) {
             health -= actualDamage;
+
+            // sfx ketika boss menerima damage SEN
+            if (soundManager != null) {
+                soundManager.playEnemyHitBoss();
+            }
         }
 
         updateSpeedStage();

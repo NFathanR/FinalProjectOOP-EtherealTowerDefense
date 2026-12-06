@@ -7,6 +7,7 @@ import com.badlogic.gdx.math.Vector2;
 import java.util.List;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.MathUtils;
+import com.etherealtowerdefense.game.audio.SoundManager;
 
 public class Enemy {
     protected final Vector2 position = new Vector2();
@@ -36,6 +37,8 @@ public class Enemy {
     private static final float FLASH_DURATION = 0.12f;
     private static final float SHAKE_DURATION = 0.18f;
     private static final float SHAKE_INTENSITY = 3f;
+
+    protected SoundManager soundManager;
 
     public Enemy(Texture texture, List<Vector2> path, float speed, float health) {
         this(texture, path, speed, health, 1, 1);
@@ -207,6 +210,15 @@ public class Enemy {
 
         health -= actualDamage;
 
+        // sfx ketika enemy menerima damage SEN
+        if (soundManager != null && actualDamage > 0f) {
+            if (isBoss()) {
+                soundManager.playEnemyHitBoss();
+            } else {
+                soundManager.playEnemyHitSmall();
+            }
+        }
+
         hitFlashTimer = FLASH_DURATION;
         shakeTimer = SHAKE_DURATION;
 
@@ -254,4 +266,9 @@ public class Enemy {
     }
     public int getBaseDamage() { return baseDamage; }
     public int getDennyReward() { return dennyReward; }
+
+    // Menerima referensi SoundManager SEN
+    public void setSoundManager(SoundManager soundManager) {
+        this.soundManager = soundManager;
+    }
 }
