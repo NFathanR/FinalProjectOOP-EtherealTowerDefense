@@ -65,7 +65,7 @@ public class CaesarShieldStrategy implements AttackStrategy {
     ) {
         this.splashIndicators = splashIndicators;
         this.fireInterval = fireInterval;
-        this.damage = damage;
+        this.damage = damage * 0.5f;
         this.splashRadius = splashRadius;
         this.windupDuration = windupDuration;
         this.windupAngle = windupAngle;
@@ -163,7 +163,7 @@ public class CaesarShieldStrategy implements AttackStrategy {
                 if (tick >= 0 && tick != electricTick) {
                     electricTick = tick;
                     hitThisAttack.clear();
-                    splashIndicators.spawn(tower.getPosition(), splashRadius);
+                    splashIndicators.spawn(tower.getPosition(), splashRadius, 0.3f);
                     damageNearbyEnemies(tower, enemies);
                 }
             } else if (progress <= 0.2f && electricTick < 0) {
@@ -231,7 +231,7 @@ public class CaesarShieldStrategy implements AttackStrategy {
 
     private void damageNearbyEnemies(Tower tower, List<Enemy> enemies) {
         for (Enemy enemy : enemies) {
-            if (!enemy.isActive() || hitThisAttack.contains(enemy)) continue;
+            if (!enemy.isTargetable() || hitThisAttack.contains(enemy)) continue;
 
             if (enemy.getPosition().dst(tower.getPosition()) > splashRadius) {
                 continue;
@@ -268,14 +268,14 @@ public class CaesarShieldStrategy implements AttackStrategy {
     }
 
     private float getEtherStunDuration() {
-        return Math.max(0f, fireInterval - 0.2f);
+        return 0.6f;
     }
 
     private Enemy findTarget(Tower tower, List<Enemy> enemies) {
         Enemy best = null;
         float bestValue = 0f;
         for (Enemy enemy : enemies) {
-            if (!enemy.isActive() || tower.getPosition().dst(enemy.getPosition()) > tower.getRange()) {
+            if (!enemy.isTargetable() || tower.getPosition().dst(enemy.getPosition()) > tower.getRange()) {
                 continue;
             }
             float value;

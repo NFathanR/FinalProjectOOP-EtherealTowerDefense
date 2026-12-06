@@ -61,6 +61,7 @@ public class GameHUD implements Disposable {
     private static final float TOP_MARGIN = 12f;
 
     private final Stage stage;
+    private final List<Table> dennyPopups = new ArrayList<>();
     private final Vector2 mousePosition = new Vector2();
     private final HoverOpacityTransition baseBarOpacity = new HoverOpacityTransition();
     private final HoverOpacityTransition dennyCounterOpacity = new HoverOpacityTransition();
@@ -195,13 +196,24 @@ public class GameHUD implements Disposable {
         popup.add(new Label("+" + amount, dennyStyle)).padLeft(4f);
         popup.pack();
         popup.setPosition(worldX - popup.getWidth()/2f, worldY);
+        dennyPopups.add(popup);
         popup.addAction(Actions.sequence(
             Actions.parallel(
                 Actions.moveBy(0f, 48f, .9f, Interpolation.pow2Out),
                 Actions.sequence(Actions.delay(.4f), Actions.fadeOut(.5f))
-            ), Actions.removeActor()
+            ),
+            Actions.run(() -> dennyPopups.remove(popup)),
+            Actions.removeActor()
         ));
         stage.addActor(popup);
+    }
+
+    public void clearTransientPopups() {
+        for (Table popup : new ArrayList<>(dennyPopups)) {
+            popup.clearActions();
+            popup.remove();
+        }
+        dennyPopups.clear();
     }
 
     public void setSelectedTower(String id) {

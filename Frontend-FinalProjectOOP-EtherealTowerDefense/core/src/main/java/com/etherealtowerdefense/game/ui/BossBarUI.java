@@ -121,6 +121,10 @@ public final class BossBarUI extends Actor implements Disposable {
                     drawSkewedText(batch, "00", numberX, numberY, new Color(.48f, .48f, .48f, opacity));
                 }
             } else {
+                if (boss.getMaxShieldHealth() > 0f) {
+                    float shieldFraction = boss.getShieldHealth() / boss.getMaxShieldHealth();
+                    drawRightAnchoredFill(batch, shield, x, y, shieldFraction, SKEW, opacity);
+                }
                 drawSkewedText(batch, "00", numberX, numberY, new Color(.48f, .48f, .48f, opacity));
             }
         }
