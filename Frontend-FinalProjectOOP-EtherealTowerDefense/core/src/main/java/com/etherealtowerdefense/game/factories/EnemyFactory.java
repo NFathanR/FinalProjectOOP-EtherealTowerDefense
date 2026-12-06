@@ -9,6 +9,7 @@ import com.etherealtowerdefense.game.entities.enemyType.common.Faun;
 import com.etherealtowerdefense.game.entities.enemyType.common.Hoplitai;
 import com.etherealtowerdefense.game.entities.enemyType.elite.FreddyFazbear;
 import com.etherealtowerdefense.game.entities.enemyType.elite.Girtablullu;
+import com.etherealtowerdefense.game.audio.SoundManager;
 
 import java.util.List;
 
@@ -22,6 +23,7 @@ public class EnemyFactory {
     private final Texture freddyTexture;
     private final Texture girtablulluTexture;
     private final List<Vector2> path;
+    private final SoundManager soundManager;
 
     public EnemyFactory(
         Texture blastCrawlerTexture,
@@ -30,7 +32,8 @@ public class EnemyFactory {
         Texture hoplitaiTexture,
         Texture freddyTexture,
         Texture girtablulluTexture,
-        List<Vector2> path
+        List<Vector2> path,
+        SoundManager soundManager
     ) {
         this.blastCrawlerTexture = blastCrawlerTexture;
         this.alpecaTexture = alpecaTexture;
@@ -39,20 +42,42 @@ public class EnemyFactory {
         this.freddyTexture = freddyTexture;
         this.girtablulluTexture = girtablulluTexture;
         this.path = path;
+        this.soundManager = soundManager;
     }
 
     public Enemy create() { return create(Type.BLAST_CRAWLER); }
 
     public Enemy create(Type type) {
+        Enemy enemy;
+
         switch (type) {
-            case ALPECA: return new Alpeca(alpecaTexture, path);
-            case FAUN: return new Faun(faunTexture, path);
-            case HOPLITAI: return new Hoplitai(hoplitaiTexture, path);
-            case FREDDY_FAZBEAR: return new FreddyFazbear(freddyTexture, path);
-            case GIRTABLULLU: return new Girtablullu(girtablulluTexture, path);
+            case ALPECA:
+                enemy = new Alpeca(alpecaTexture, path);
+                break;
+
+            case FAUN:
+                enemy = new Faun(faunTexture, path);
+                break;
+
+            case HOPLITAI:
+                enemy = new Hoplitai(hoplitaiTexture, path);
+                break;
+
+            case FREDDY_FAZBEAR:
+                enemy = new FreddyFazbear(freddyTexture, path);
+                break;
+
+            case GIRTABLULLU:
+                enemy = new Girtablullu(girtablulluTexture, path);
+                break;
+
             case BLAST_CRAWLER:
-            default: return new BlastCrawler(blastCrawlerTexture, path);
+                default:
+                enemy = new BlastCrawler(blastCrawlerTexture, path);
+                break;
         }
+        enemy.setSoundManager(soundManager); // Meneruskan sfx SEN
+        return enemy;
     }
 
     public Enemy createAt(Vector2 position) {

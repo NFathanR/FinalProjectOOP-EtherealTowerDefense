@@ -6,6 +6,9 @@ import com.badlogic.gdx.math.Vector2;
 import java.util.List;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.etherealtowerdefense.game.entities.Tower;
+import com.etherealtowerdefense.game.audio.SoundManager;
+import com.etherealtowerdefense.game.strategies.CannonStrategy;
+import com.etherealtowerdefense.game.strategies.CannonRotorStrategy;
 
 public class Projectile {
     private final Vector2 position = new Vector2();
@@ -17,6 +20,12 @@ public class Projectile {
     private float startX, startY;
     private boolean active, lobbed;
     private Tower owner;
+    private final SoundManager soundManager;
+
+
+    public Projectile(SoundManager soundManager) {
+        this.soundManager = soundManager;
+    }
 
     public void init(Texture texture, Vector2 start, Enemy target, float speed, float damage, Tower owner) {
         this.texture = texture;
@@ -65,11 +74,27 @@ public class Projectile {
         if (direction.len() <= step + 10f) {
             float dealt = target.damage(damage);
 
+            // SFX jika serangan menghasilkan damage SEN
+            if (dealt > 0f) {
+                playHitSound();
+            }
+
             if (owner != null) {
                 owner.addLifetimeDamage(dealt);
             }
             active = false;
         } else position.mulAdd(direction.nor(), step);
+    }
+
+    // Menentukan SFX berdasarkan jenis tower SEN
+    private void playHitSound() {
+        if (owner == null) return;
+
+        if (owner.getStrategy() instanceof CannonStrategy) {
+            soundManager.playCannonHit();
+        } else if (owner.getStrategy() instanceof CannonRotorStrategy) {
+            soundManager.playRotorHit();
+        }
     }
 
     public boolean updateMortar(float delta, List<Enemy> enemies) {

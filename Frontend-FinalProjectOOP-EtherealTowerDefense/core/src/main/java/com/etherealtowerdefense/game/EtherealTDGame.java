@@ -38,6 +38,9 @@ import com.etherealtowerdefense.game.entities.enemyType.elite.FreddyFazbear;
 //MUSIC by SEN
 import com.etherealtowerdefense.game.audio.MusicManager;
 
+//sfx
+import com.etherealtowerdefense.game.audio.SoundManager;
+
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -118,6 +121,9 @@ public class EtherealTDGame extends ApplicationAdapter {
     private GameOverScreen gameOverScreen;
     private boolean gameOver;
 
+    //sfx
+    private SoundManager soundManager;
+
     @Override
     public void create() {
 
@@ -157,8 +163,10 @@ public class EtherealTDGame extends ApplicationAdapter {
         freddyTexture = new Texture("enemies/EthericNightmare-FreddyFazbear.png");
         girtablulluTexture = new Texture("enemies/Girtablullu-StagnantAberrant.png");
 
+        soundManager = new SoundManager(); //sfx
+
         splashIndicators = new SplashIndicatorManager();
-        projectilePool = new ProjectilePool(splashIndicators);
+        projectilePool = new ProjectilePool(splashIndicators, soundManager);
 
         towerFactory = new TowerFactory(
             projectilePool,
@@ -169,7 +177,8 @@ public class EtherealTDGame extends ApplicationAdapter {
             mortarTexture,
             mortarRoundTexture,
             caesarShieldTexture,
-            splashIndicators
+            splashIndicators,
+            soundManager
         );
 
         enemyFactory = new EnemyFactory(
@@ -179,7 +188,8 @@ public class EtherealTDGame extends ApplicationAdapter {
             hoplitaiTexture,
             freddyTexture,
             girtablulluTexture,
-            map.getWaypoints()
+            map.getWaypoints(),
+            soundManager
         );
 
         waveManager = new WaveManager();
@@ -440,7 +450,7 @@ public class EtherealTDGame extends ApplicationAdapter {
         if (hud != null) hud.resetPlaybackControls();
 
         // Rebuild the factory and pool against the newly selected map's waypoint list.
-        enemyFactory = new EnemyFactory(blastCrawlerTexture, alpecaTexture, faunTexture, hoplitaiTexture, freddyTexture, girtablulluTexture, map.getWaypoints());
+        enemyFactory = new EnemyFactory(blastCrawlerTexture, alpecaTexture, faunTexture, hoplitaiTexture, freddyTexture, girtablulluTexture, map.getWaypoints(), soundManager);
         enemyPool = new EnemyPool(enemyFactory);
         if (hud != null) {
             hud.onBaseHpChanged(baseHp, MAX_BASE_HP);
@@ -607,6 +617,7 @@ public class EtherealTDGame extends ApplicationAdapter {
         denny += reward;
         hud.onDennyChanged(denny);
         hud.showDennyPopup(e.getPosition().x, e.getPosition().y + 24f, reward);
+        soundManager.playDennyGet(); //sfx
     }
 
     private int rewardFor(Enemy e) {
@@ -1020,6 +1031,11 @@ public class EtherealTDGame extends ApplicationAdapter {
         // Melepaskan resource musik SEN
         if (musicManager != null) {
             musicManager.dispose();
+        }
+
+        //sfx
+        if (soundManager != null) {
+            soundManager.dispose();
         }
     }
 }
