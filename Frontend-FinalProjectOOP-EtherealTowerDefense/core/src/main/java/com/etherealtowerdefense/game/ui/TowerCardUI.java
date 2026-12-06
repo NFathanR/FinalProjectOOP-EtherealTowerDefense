@@ -106,10 +106,10 @@ public class TowerCardUI extends Actor implements Disposable {
 
     private String towerTexturePath(String id) {
         switch (id) {
-            case "CANNON": return "towers/cannon.png";
-            case "MORTAR": return "towers/mortar.png";
-            case "CAESAR_SHIELD": return "towers/caesarshield.png";
-            case "CANNON_ROTOR": return "towers/cannonrotor.png";
+            case "CANNON": return "towers/cannon/cannon.png";
+            case "MORTAR": return "towers/mortar/mortar.png";
+            case "CAESAR_SHIELD": return "towers/caesarshield/caesarshield.png";
+            case "CANNON_ROTOR": return "towers/cannonrotor/cannonrotor.png";
             default: throw new IllegalArgumentException("Unknown tower card: " + id);
         }
     }

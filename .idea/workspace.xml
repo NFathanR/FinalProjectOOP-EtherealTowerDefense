@@ -126,6 +126,8 @@
   </component>
   <component name="VcsManagerConfiguration">
     <MESSAGE value="Changed Main Menu, Added Enemy Assets" />
-    <option name="LAST_COMMIT_MESSAGE" value="Changed Main Menu, Added Enemy Assets" />
+    <MESSAGE value="Changed GameHud" />
+    <MESSAGE value="Added Tower Upgrades (WIP)" />
+    <option name="LAST_COMMIT_MESSAGE" value="Added Tower Upgrades (WIP)" />
   </component>
 </project>

@@ -129,10 +129,11 @@ public class MusicManager {
 
     private void restartGirtablulluTheme() {
         Music from = activeMusic;
+        girtablulluMusic.stop();
+        girtablulluMusic.setPosition(0f);
+        girtablulluMusic.setLooping(true);
+
         if (from == girtablulluMusic) {
-            girtablulluMusic.stop();
-            girtablulluMusic.setPosition(0f);
-            girtablulluMusic.setLooping(true);
             setMusicVolume(girtablulluMusic, 0f);
             girtablulluMusic.play();
             activeMusic = girtablulluMusic;

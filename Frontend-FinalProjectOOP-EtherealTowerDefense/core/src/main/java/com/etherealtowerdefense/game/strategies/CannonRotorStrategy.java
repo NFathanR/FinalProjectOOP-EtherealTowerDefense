@@ -8,30 +8,50 @@ import com.etherealtowerdefense.game.entities.Tower;
 import com.etherealtowerdefense.game.pools.ProjectilePool;
 import java.util.List;
 import com.etherealtowerdefense.game.audio.SoundManager;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
 
 public class CannonRotorStrategy implements AttackStrategy {
     private static final float INITIAL_ACQUISITION_DELAY = 0.8f;
-    private static final float BETWEEN_BURSTS_DELAY = 1.6f;
-    private static final float BURST_INTERVAL = 0.18f;
+    private static final float TARGET_SWITCH_DELAY = 1.3f;
+    private float betweenBurstsDelay = TARGET_SWITCH_DELAY;
+    private float burstInterval = 0.18f;
     private static final int BURST_SIZE = 4;
     private static final float PROJECTILE_SPEED = 750f;
     private static final float BARREL_OFFSET = 10f;
 
     private final ProjectilePool pool;
     private final Texture projectile;
+    private final Map<String, Texture> projectileVariants;
     private Enemy lockedTarget;
+    private Enemy cooldownTarget;
+    private boolean targetSwitchDelayPending;
     private float acquisitionTimer;
     private float burstTimer;
     private int shotsFired;
     private boolean firingBurst;
     private boolean firstTargetAcquired;
     private int barrel = 1;
+    private float shotDamage = 37f;
+    private String element = "physical";
 
     private final SoundManager soundManager;
 
     public CannonRotorStrategy(ProjectilePool pool, Texture projectile, SoundManager soundManager) {
+        this(pool, projectile, Collections.emptyMap(), soundManager);
+    }
+
+    public CannonRotorStrategy(
+        ProjectilePool pool,
+        Texture projectile,
+        Map<String, Texture> projectileVariants,
+        SoundManager soundManager
+    ) {
         this.pool = pool;
         this.projectile = projectile;
+        this.projectileVariants = new HashMap<>(projectileVariants);
         this.soundManager = soundManager;
     }
 
@@ -42,19 +62,36 @@ public class CannonRotorStrategy implements AttackStrategy {
     public void update(Tower tower, List<Enemy> enemies, float delta) {
         if (firingBurst) {
             // Keep the burst locked to its original target. A dead or out-of-range
-            // target cancels the remaining shots and starts a fresh 1.6s cooldown.
+            // target cancels the remaining shots and starts the fixed target-switch cooldown.
             if (!isValidTarget(tower, lockedTarget)) {
                 cancelBurst();
-                acquisitionTimer = BETWEEN_BURSTS_DELAY;
+                cooldownTarget = null;
+                targetSwitchDelayPending = true;
+                acquisitionTimer = TARGET_SWITCH_DELAY;
                 return;
             }
         } else {
             // During cooldown, continue tracking a valid target so the rotor faces it.
-            lockedTarget = findTarget(tower, enemies);
-            if (lockedTarget == null) {
-                acquisitionTimer = Math.max(0f, acquisitionTimer - delta);
+            Enemy nextTarget = findTarget(tower, enemies);
+            if (nextTarget == null) {
+                if (cooldownTarget != null) {
+                    cooldownTarget = null;
+                    targetSwitchDelayPending = true;
+                }
+                if (!targetSwitchDelayPending) {
+                    acquisitionTimer = Math.max(0f, acquisitionTimer - delta);
+                }
                 return;
             }
+
+            if (targetSwitchDelayPending
+                || (cooldownTarget != null && cooldownTarget != nextTarget)) {
+                acquisitionTimer = TARGET_SWITCH_DELAY;
+                targetSwitchDelayPending = false;
+            }
+
+            lockedTarget = nextTarget;
+            cooldownTarget = nextTarget;
 
             if (!firstTargetAcquired) {
                 firstTargetAcquired = true;
@@ -84,7 +121,9 @@ public class CannonRotorStrategy implements AttackStrategy {
         while (firingBurst && burstTimer <= 0f) {
             if (!isValidTarget(tower, lockedTarget)) {
                 cancelBurst();
-                acquisitionTimer = BETWEEN_BURSTS_DELAY;
+                cooldownTarget = null;
+                targetSwitchDelayPending = true;
+                acquisitionTimer = TARGET_SWITCH_DELAY;
                 break;
             }
 
@@ -93,11 +132,12 @@ public class CannonRotorStrategy implements AttackStrategy {
 
             if (shotsFired >= BURST_SIZE) {
                 firingBurst = false;
+                cooldownTarget = lockedTarget;
                 lockedTarget = null;
-                acquisitionTimer = BETWEEN_BURSTS_DELAY;
+                acquisitionTimer = betweenBurstsDelay;
                 burstTimer = 0f;
             } else {
-                burstTimer += BURST_INTERVAL;
+                burstTimer += burstInterval;
             }
         }
     }
@@ -125,7 +165,11 @@ public class CannonRotorStrategy implements AttackStrategy {
             MathUtils.cos(perpendicular) * side,
             MathUtils.sin(perpendicular) * side
         );
-        pool.obtain(projectile, spawn, target, PROJECTILE_SPEED, 37f, tower);
+        Texture selectedProjectile = projectileVariants.getOrDefault(
+            tower.getUpgradedElement(),
+            projectile
+        );
+        pool.obtain(selectedProjectile, spawn, target, PROJECTILE_SPEED, shotDamage, tower);
         soundManager.playRotorShoot(); //sfx
         tower.triggerRecoil();
         barrel = -barrel;
@@ -152,10 +196,53 @@ public class CannonRotorStrategy implements AttackStrategy {
         return best;
     }
 
-    @Override public Float getDamage() { return 37f; }
+    public void upgrade(String element) {
+        this.element = element;
+        if ("electric".equals(element)) {
+            shotDamage *= .5f;
+            betweenBurstsDelay = .18f;
+        }
+    }
+
+    @Override
+    public List<UpgradeStat> getUpgradeStats(String element) {
+        float upgradedDamage = shotDamage * ("electric".equals(element) ? 0.5f : 1f);
+        float upgradedDelay = "electric".equals(element) ? .18f : betweenBurstsDelay;
+        float upgradedInterval = (upgradedDelay + burstInterval * (BURST_SIZE - 1)) / BURST_SIZE;
+        List<UpgradeStat> stats = new ArrayList<>();
+        AttackStrategy.addUpgradeStat(stats, "DMG", getDamage(), upgradedDamage, "");
+        AttackStrategy.addUpgradeStat(stats, "DPS", getDps(), upgradedDamage / upgradedInterval, "");
+        AttackStrategy.addUpgradeStat(stats, "ATK Speed", getFireInterval(), upgradedInterval, "s");
+        return stats;
+    }
+
+    @Override
+    public List<SidebarDetail> getSidebarDetails() {
+        List<SidebarDetail> details = new ArrayList<>();
+        addElementEffect(details, element);
+        if (!"electric".equals(element)) {
+            details.add(AttackStrategy.detail("Burst-fire", BURST_SIZE + " shots"));
+        }
+        return details;
+    }
+
+    @Override
+    public List<SidebarDetail> getUpgradeDetails(String element) {
+        List<SidebarDetail> details = new ArrayList<>();
+        addElementEffect(details, element);
+        return details;
+    }
+
+    private void addElementEffect(List<SidebarDetail> details, String element) {
+        if ("fire".equals(element)) details.add(AttackStrategy.detail("Burn", "7s"));
+        if ("ice".equals(element)) details.add(AttackStrategy.detail("Slow", "7s"));
+        if ("ether".equals(element)) details.add(AttackStrategy.detail("Stun", "0.3s"));
+    }
+
+    @Override public Float getDamage() { return shotDamage; }
 
     // Effective per-projectile interval for the displayed DPS calculation.
     @Override public float getFireInterval() {
-        return (BETWEEN_BURSTS_DELAY + BURST_INTERVAL * (BURST_SIZE - 1)) / BURST_SIZE;
+        return (betweenBurstsDelay + burstInterval * (BURST_SIZE - 1)) / BURST_SIZE;
     }
 }

@@ -8,6 +8,7 @@ import com.etherealtowerdefense.game.entities.Tower;
 import com.etherealtowerdefense.game.effects.SplashIndicatorManager;
 
 import java.util.HashSet;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import com.etherealtowerdefense.game.audio.SoundManager;
@@ -18,13 +19,16 @@ public class CaesarShieldStrategy implements AttackStrategy {
 
     private final SplashIndicatorManager splashIndicators;
     private final float fireInterval;
-    private final float damage;
+    private float damage;
     private final float splashRadius;
     private final float windupDuration;
     private final float windupAngle;
     private final float spinDuration;
     private final float totalSpinDegrees;
-    private final float knockbackStrength;
+    private float knockbackStrength;
+    private String element = "physical";
+    private int swingCount;
+    private int electricTick = -1;
 
     private final float normalScale = 1f;
     private final float maxScale = 1.25f;
@@ -112,7 +116,6 @@ public class CaesarShieldStrategy implements AttackStrategy {
 
                 spinStartRotation = windupRotation;
 
-                splashIndicators.spawn(tower.getPosition(), splashRadius);
                 hitThisAttack.clear();
                 soundManager.playCaesarAttack(); //sfx serangan SEN
             }
@@ -155,7 +158,17 @@ public class CaesarShieldStrategy implements AttackStrategy {
                 );
             }
 
-            if (progress <= 0.2f) {
+            if ("electric".equals(element)) {
+                int tick = progress < .2f ? 0 : progress < .5f ? 1 : progress < .8f ? 2 : -1;
+                if (tick >= 0 && tick != electricTick) {
+                    electricTick = tick;
+                    hitThisAttack.clear();
+                    splashIndicators.spawn(tower.getPosition(), splashRadius);
+                    damageNearbyEnemies(tower, enemies);
+                }
+            } else if (progress <= 0.2f && electricTick < 0) {
+                electricTick = 0;
+                splashIndicators.spawn(tower.getPosition(), splashRadius);
                 damageNearbyEnemies(tower, enemies);
             }
 
@@ -170,6 +183,9 @@ public class CaesarShieldStrategy implements AttackStrategy {
 
     private void beginAttack(Tower tower, Enemy selectedTarget) {
         target = selectedTarget;
+        swingCount++;
+        electricTick = -1;
+        hitThisAttack.clear();
         spinDirection = determineSpinDirection(tower, target);
         windupStartRotation = tower.getRotation();
         phaseElapsed = 0f;
@@ -224,13 +240,16 @@ public class CaesarShieldStrategy implements AttackStrategy {
             float dealt = enemy.damage(damage);
             tower.addLifetimeDamage(dealt);
             hitThisAttack.add(enemy);
+            if ("fire".equals(element)) enemy.applyBurn(3f, 8f);
+            if ("ice".equals(element)) enemy.applySlow(3f);
+            if ("ether".equals(element)) enemy.applyStun(getEtherStunDuration());
 
             // sfx ketika serangan menghasilkan damage SEN
             if (dealt > 0f) {
                 soundManager.playCaesarHit();
             }
 
-            if (!enemy.isBoss()) {
+            if (!enemy.isBoss() && !"ether".equals(element)) {
                 knockbackDirection
                     .set(enemy.getVelocity())
                     .nor()
@@ -246,6 +265,10 @@ public class CaesarShieldStrategy implements AttackStrategy {
                 enemy.applyKnockback(knockbackDirection, knockbackStrength);
             }
         }
+    }
+
+    private float getEtherStunDuration() {
+        return Math.max(0f, fireInterval - 0.2f);
     }
 
     private Enemy findTarget(Tower tower, List<Enemy> enemies) {
@@ -271,6 +294,14 @@ public class CaesarShieldStrategy implements AttackStrategy {
         return best;
     }
 
+    public void upgrade(String element) {
+        this.element = element;
+        if ("electric".equals(element)) {
+            damage *= .5f;
+            knockbackStrength *= .5f;
+        }
+    }
+
     @Override
     public void fire(Tower tower, Enemy target) {
         // Caesar Shield starts its attack from update().
@@ -278,9 +309,85 @@ public class CaesarShieldStrategy implements AttackStrategy {
 
     @Override
     public Float getDamage() { return damage; }
+    @Override
+    public Float getDps() { return damage * ("electric".equals(element) ? 3f : 1f) / fireInterval; }
 
     @Override
     public float getFireInterval() {
         return fireInterval;
+    }
+
+    @Override
+    public List<UpgradeStat> getUpgradeStats(String element) {
+        float upgradedDamage = damage * ("electric".equals(element) ? 0.5f : 1f);
+        float upgradedDps = upgradedDamage * ("electric".equals(element) ? 3f : 1f) / fireInterval;
+        List<UpgradeStat> stats = new ArrayList<>();
+        AttackStrategy.addUpgradeStat(stats, "DMG", getDamage(), upgradedDamage, "");
+        AttackStrategy.addUpgradeStat(stats, "DPS", getDps(), upgradedDps, "");
+        return stats;
+    }
+
+    @Override
+    public List<SidebarDetail> getSidebarDetails() {
+        List<SidebarDetail> details = new ArrayList<>();
+        details.add(AttackStrategy.detail("Splash", AttackStrategy.formatTiles(splashRadius)));
+        if (!"ether".equals(element)) {
+            details.add(AttackStrategy.detail(
+                "Knockback",
+                AttackStrategy.formatTiles(getEffectiveKnockbackDistance(element))
+            ));
+        }
+        addElementDetails(details, element);
+        return details;
+    }
+
+    @Override
+    public List<SidebarDetail> getUpgradeDetails(String element) {
+        List<SidebarDetail> details = new ArrayList<>();
+        float currentKnockback = getEffectiveKnockbackDistance(this.element);
+        float upgradedKnockback = getKnockbackDistanceForPreview(element);
+        if (Math.abs(currentKnockback - upgradedKnockback) >= 0.001f) {
+            details.add(AttackStrategy.comparison(
+                "Knockback",
+                AttackStrategy.formatTiles(currentKnockback),
+                AttackStrategy.formatTiles(upgradedKnockback),
+                upgradedKnockback < currentKnockback
+            ));
+        }
+        if ("electric".equals(element)) {
+            details.add(AttackStrategy.detail("Burst-fire", "3 hits"));
+        }
+        addElementDetails(details, element, false);
+        return details;
+    }
+
+    private float getEffectiveKnockbackDistance(String element) {
+        return "ether".equals(element) ? 0f : knockbackStrength / 6f;
+    }
+
+    private float getKnockbackDistanceForPreview(String element) {
+        if ("ether".equals(element)) return 0f;
+        if ("electric".equals(element) && !"electric".equals(this.element)) {
+            return knockbackStrength / 12f;
+        }
+        return knockbackStrength / 6f;
+    }
+
+    private void addElementDetails(List<SidebarDetail> details, String element) {
+        addElementDetails(details, element, true);
+    }
+
+    private void addElementDetails(List<SidebarDetail> details, String element, boolean includeBurstFire) {
+        if ("fire".equals(element)) details.add(AttackStrategy.detail("Burn", "3s"));
+        if ("ice".equals(element)) details.add(AttackStrategy.detail("Slow", "3s"));
+        if ("electric".equals(element) && includeBurstFire) {
+            details.add(AttackStrategy.detail("Burst-fire", "3 hits"));
+        }
+        if ("ether".equals(element)) {
+            details.add(AttackStrategy.detail(
+                "Stun",
+                String.format(java.util.Locale.US, "%.1fs", getEtherStunDuration())
+            ));
+        }
     }
 }
