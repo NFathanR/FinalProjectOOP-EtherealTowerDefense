@@ -10,13 +10,16 @@ import com.etherealtowerdefense.game.entities.Projectile;
 import java.util.ArrayList;
 import java.util.List;
 import com.etherealtowerdefense.game.entities.Tower;
+import com.etherealtowerdefense.game.audio.SoundManager;
 
 public class ProjectilePool extends Pool<Projectile> {
     private final List<Projectile> active = new ArrayList<>();
     private final SplashIndicatorManager splashIndicators;
+    private final SoundManager soundManager;
 
-    public ProjectilePool(SplashIndicatorManager splashIndicators) {
+    public ProjectilePool(SplashIndicatorManager splashIndicators, SoundManager soundManager) {
         this.splashIndicators = splashIndicators;
+        this.soundManager = soundManager;
     }
 
     public Projectile obtain(Texture texture, Vector2 start, Enemy target,
@@ -40,7 +43,7 @@ public class ProjectilePool extends Pool<Projectile> {
     }
 
     @Override
-    protected Projectile newObject() { return new Projectile(); }
+    protected Projectile newObject() { return new Projectile(soundManager); }
 
     public void update(float delta, List<Enemy> enemies) {
         for (int i = active.size() - 1; i >= 0; i--) {
@@ -49,6 +52,7 @@ public class ProjectilePool extends Pool<Projectile> {
             boolean mortarImpact = projectile.updateMortar(delta, enemies);
             if (mortarImpact) {
                 splashIndicators.spawn(projectile.getImpactPosition(), projectile.getSplashRadius());
+                soundManager.playMortarHit();
             }
             if (!projectile.isActive()) {
                 active.remove(i);

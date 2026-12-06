@@ -7,6 +7,7 @@ import com.etherealtowerdefense.game.entities.Enemy;
 import com.etherealtowerdefense.game.entities.Tower;
 import com.etherealtowerdefense.game.pools.ProjectilePool;
 import java.util.List;
+import com.etherealtowerdefense.game.audio.SoundManager;
 
 public class CannonRotorStrategy implements AttackStrategy {
     private static final float INITIAL_ACQUISITION_DELAY = 0.8f;
@@ -26,9 +27,12 @@ public class CannonRotorStrategy implements AttackStrategy {
     private boolean firstTargetAcquired;
     private int barrel = 1;
 
-    public CannonRotorStrategy(ProjectilePool pool, Texture projectile) {
+    private final SoundManager soundManager;
+
+    public CannonRotorStrategy(ProjectilePool pool, Texture projectile, SoundManager soundManager) {
         this.pool = pool;
         this.projectile = projectile;
+        this.soundManager = soundManager;
     }
 
     @Override public void fire(Tower tower, Enemy target) { /* update() owns firing */ }
@@ -122,6 +126,7 @@ public class CannonRotorStrategy implements AttackStrategy {
             MathUtils.sin(perpendicular) * side
         );
         pool.obtain(projectile, spawn, target, PROJECTILE_SPEED, 37f, tower);
+        soundManager.playRotorShoot(); //sfx
         tower.triggerRecoil();
         barrel = -barrel;
     }
