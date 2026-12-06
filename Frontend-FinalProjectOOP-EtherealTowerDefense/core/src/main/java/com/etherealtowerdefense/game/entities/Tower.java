@@ -34,6 +34,7 @@ public class Tower {
     private static final float RECOIL_DISTANCE = 6f;
     private static final float RECOIL_SCALE = 0.08f;
     private boolean stunned;
+    private float stunTimer;
     private boolean selected;
     private float selectionFlashTime;
     private float selectionBopTime = -1f;
@@ -83,14 +84,30 @@ public class Tower {
     }
     public int getUpgradeCost(String element) {
         if ("Cannon".equals(displayName)) {
-            return "fire".equals(element) ? 500 : "ether".equals(element) ? 400 : 300;
+            if ("fire".equals(element)) return 300;
+            if ("ice".equals(element)) return 200;
+            if ("electric".equals(element)) return 300;
+            if ("ether".equals(element)) return 400;
         }
         if ("Mortar".equals(displayName)) {
-            return "fire".equals(element) ? 700 : "ether".equals(element) ? 900 : 500;
+            if ("fire".equals(element)) return 600;
+            if ("ice".equals(element)) return 600;
+            if ("electric".equals(element)) return 400;
+            if ("ether".equals(element)) return 1000;
         }
-        if ("Cannon Rotor".equals(displayName) && "ether".equals(element)) return 1000;
-        return "fire".equals(element) || "ice".equals(element)
-            || "electric".equals(element) || "ether".equals(element) ? 500 : 0;
+        if ("Caesar Shield".equals(displayName)) {
+            if ("fire".equals(element)) return 500;
+            if ("ice".equals(element)) return 500;
+            if ("electric".equals(element)) return 400;
+            if ("ether".equals(element)) return 750;
+        }
+        if ("Cannon Rotor".equals(displayName)) {
+            if ("fire".equals(element)) return 400;
+            if ("ice".equals(element)) return 400;
+            if ("electric".equals(element)) return 750;
+            if ("ether".equals(element)) return 1000;
+        }
+        return 0;
     }
     public boolean hasUpgrade() { return !"physical".equals(upgradedElement); }
     public Texture getTextureForElement(String element) {
@@ -142,7 +159,7 @@ public class Tower {
                 if (getDisplayName().equals("Cannon Rotor")) enemy.applyStun(.3f);
                 else if (getDisplayName().equals("Caesar Shield")) {
                     // Every third swing is handled by the Caesar strategy.
-                } else if (getDisplayName().equals("Mortar")) enemy.applyStun(3f);
+                } else if (getDisplayName().equals("Mortar")) enemy.applyStun(2f);
                 break;
         }
     }
@@ -157,7 +174,8 @@ public class Tower {
 
     public void update(float delta, List<Enemy> enemies) {
         updateSelectionAnimation(delta);
-        if (stunned) return;
+        stunTimer = Math.max(0f, stunTimer - delta);
+        if (stunned || stunTimer > 0f) return;
 
         if (recoilElapsed >= 0f) {
             recoilElapsed += delta;
@@ -195,7 +213,7 @@ public class Tower {
         Enemy best = null;
         float bestValue = 0f;
         for (Enemy enemy : enemies) {
-            if (!enemy.isActive() || position.dst(enemy.getPosition()) > range
+            if (!enemy.isTargetable() || position.dst(enemy.getPosition()) > range
                     || !strategy.canTarget(this, enemy)) continue;
             float value;
             switch (targetPriority) {
@@ -267,7 +285,7 @@ public class Tower {
 
         Color previousColor = batch.getColor().cpy();
 
-        if (stunned) {
+        if (stunned || stunTimer > 0f) {
             batch.setColor(0.45f, 0.65f, 1f, 1f);
         }
 
@@ -325,6 +343,10 @@ public class Tower {
 
     public void setStunned(boolean stunned) {
         this.stunned = stunned;
+    }
+
+    public void stunFor(float duration) {
+        stunTimer = Math.max(stunTimer, Math.max(0f, duration));
     }
 
     public boolean isStunned() {

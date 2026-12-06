@@ -29,16 +29,20 @@ public class DebugWindow implements Disposable {
         void giveDenny();
         void addWave();
         void killAllEnemies();
-        void spawnEnemy(EnemyFactory.Type type);
+        void spawnEnemy(EnemyFactory.Type type, int shieldHits);
     }
 
     private static final float WINDOW_WIDTH = 500f;
     private static final float WINDOW_HEIGHT = 280f;
     private static final float HEADER_HEIGHT = 42f;
+    private static final String[] SHIELD_OPTIONS = {
+        "No Shield", "1x Shield", "2x Shield", "3x Shield", "4x Shield", "5x Shield"
+    };
 
     private final Stage stage;
     private final Table window;
     private final Texture backgroundTexture;
+    private int selectedShieldHits;
     private boolean open;
 
     public DebugWindow(Viewport viewport, Actions actions) {
@@ -116,7 +120,7 @@ public class DebugWindow implements Disposable {
         for (EnemyFactory.Type type : EnemyFactory.Type.values()) {
             buttonActions.add(new ButtonAction(
                 "Spawn " + type.name().replace('_', ' '),
-                () -> actions.spawnEnemy(type)
+                () -> actions.spawnEnemy(type, selectedShieldHits)
             ));
         }
 
@@ -137,7 +141,34 @@ public class DebugWindow implements Disposable {
         ScrollPane scrollPane = new ScrollPane(buttons);
         scrollPane.setScrollingDisabled(true, false);
         scrollPane.setFadeScrollBars(false);
-        window.add(scrollPane).grow().pad(8f);
+        window.add(scrollPane).grow().pad(8f).row();
+
+        Table shieldSelector = new Table();
+        shieldSelector.add(new Label(
+            "Spawn Shield",
+            new Label.LabelStyle(FontFactory.get(18), Color.WHITE)
+        )).expandX().left().padLeft(8f);
+        TextButton previousShield = new TextButton("<", buttonStyle);
+        TextButton selectedShield = new TextButton(SHIELD_OPTIONS[selectedShieldHits], buttonStyle);
+        TextButton nextShield = new TextButton(">", buttonStyle);
+        previousShield.addListener(new ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, com.badlogic.gdx.scenes.scene2d.Actor actor) {
+                selectedShieldHits = Math.max(0, selectedShieldHits - 1);
+                selectedShield.setText(SHIELD_OPTIONS[selectedShieldHits]);
+            }
+        });
+        nextShield.addListener(new ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, com.badlogic.gdx.scenes.scene2d.Actor actor) {
+                selectedShieldHits = Math.min(SHIELD_OPTIONS.length - 1, selectedShieldHits + 1);
+                selectedShield.setText(SHIELD_OPTIONS[selectedShieldHits]);
+            }
+        });
+        shieldSelector.add(previousShield).size(34f, 30f).padLeft(4f);
+        shieldSelector.add(selectedShield).width(125f).height(30f).padLeft(4f).padRight(4f);
+        shieldSelector.add(nextShield).size(34f, 30f).padRight(4f);
+        window.add(shieldSelector).growX().height(42f).pad(8f);
 
         stage.addActor(window);
         close();
@@ -149,6 +180,10 @@ public class DebugWindow implements Disposable {
 
     public boolean isOpen() {
         return open;
+    }
+
+    public int getSelectedShieldHits() {
+        return selectedShieldHits;
     }
 
     public void open() {

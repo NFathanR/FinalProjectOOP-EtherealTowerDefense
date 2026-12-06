@@ -29,6 +29,12 @@ public class Girtablullu extends Enemy {
 
         renderWidth = renderHeight = 250f;
     }
+
+    public void prepareForAppearance(int appearanceNumber) {
+        maxHealth = BASE_HP * (1f + Math.max(0, appearanceNumber) * 0.25f);
+        health = maxHealth;
+    }
+
     @Override
     public void update(float delta) {
         if (shieldActivated && shieldTimer > 0f) {

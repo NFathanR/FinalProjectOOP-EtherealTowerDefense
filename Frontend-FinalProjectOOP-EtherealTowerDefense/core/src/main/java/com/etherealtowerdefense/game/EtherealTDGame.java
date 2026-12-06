@@ -7,6 +7,7 @@ import com.badlogic.gdx.InputAdapter;
 import com.badlogic.gdx.InputMultiplexer;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.Vector2;
@@ -39,6 +40,7 @@ import com.etherealtowerdefense.game.ui.DebugWindow;
 import com.etherealtowerdefense.game.ui.PauseMenuOverlay;
 import com.etherealtowerdefense.game.entities.enemyType.elite.Girtablullu;
 import com.etherealtowerdefense.game.entities.enemyType.elite.FreddyFazbear;
+import com.etherealtowerdefense.game.entities.enemyType.common.Freddle;
 import com.badlogic.gdx.utils.TimeUtils;
 
 //MUSIC by SEN
@@ -69,6 +71,7 @@ public class EtherealTDGame extends ApplicationAdapter {
     private OrthographicCamera worldCamera;
     // Font for Tower Rack placeholder labels.
     private BitmapFont rackFont;
+    private final GlyphLayout shieldCountLayout = new GlyphLayout();
 
     private Texture cannonTexture;
     private Texture cannonRotorTexture;
@@ -85,6 +88,7 @@ public class EtherealTDGame extends ApplicationAdapter {
     private Texture hoplitaiTexture;
     private Texture freddyTexture;
     private Texture girtablulluTexture;
+    private Texture shieldIconTexture;
 
     private TowerFactory towerFactory;
     private EnemyFactory enemyFactory;
@@ -126,6 +130,8 @@ public class EtherealTDGame extends ApplicationAdapter {
     private int denny = 1000;
     private float bossExplosionTimer;
     private final Vector2 bossExplosionPosition = new Vector2();
+    private static final float BOSS_EXPLOSION_DURATION = 0.2f;
+    private static final Color FREDDLE_EXPLOSION_COLOR = new Color(0.18f, 0.55f, 1f, 1f);
 
     // music by SEN
     private MusicManager musicManager;
@@ -188,6 +194,8 @@ public class EtherealTDGame extends ApplicationAdapter {
         hoplitaiTexture = new Texture("enemies/Hoplitai.png");
         freddyTexture = new Texture("enemies/EthericNightmare-FreddyFazbear.png");
         girtablulluTexture = new Texture("enemies/Girtablullu-StagnantAberrant.png");
+        shieldIconTexture = new Texture("icons/icon_shield.png");
+        shieldIconTexture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
 
         soundManager = new SoundManager(); //sfx
 
@@ -343,7 +351,7 @@ public class EtherealTDGame extends ApplicationAdapter {
                 if (debugWindow != null && debugWindow.isOpen()) {
                     for (int i = 0; i < spawnKeys.length; i++) {
                         if (keycode == spawnKeys[i]) {
-                            spawnDebugEnemy(spawnTypes[i]);
+                            spawnDebugEnemy(spawnTypes[i], debugWindow.getSelectedShieldHits());
                             return true;
                         }
                     }
@@ -542,8 +550,8 @@ public class EtherealTDGame extends ApplicationAdapter {
                     removeInactiveEnemies();
                 }
 
-                @Override public void spawnEnemy(EnemyFactory.Type type) {
-                    spawnDebugEnemy(type);
+                @Override public void spawnEnemy(EnemyFactory.Type type, int shieldHits) {
+                    spawnDebugEnemy(type, shieldHits);
                 }
             }
         );
@@ -643,28 +651,46 @@ public class EtherealTDGame extends ApplicationAdapter {
         return false;
     }
 
-    private void spawnDebugEnemy(EnemyFactory.Type type) {
-        new SpawnEnemyCommand(enemyPool, enemies, type).execute();
+    private void spawnDebugEnemy(EnemyFactory.Type type, int shieldHits) {
+        new SpawnEnemyCommand(enemyPool, enemies, type, shieldHits).execute();
         events.publish(new GameEvent(GameEvent.Type.ENEMY_SPAWNED));
+    }
+
+    private void clearGameplayResidue() {
+        for (Tower tower : towers) tower.cancelPendingAttacks();
+        if (previewTower != null && !towers.contains(previewTower)) {
+            previewTower.cancelPendingAttacks();
+        }
+        if (enemyPool != null) {
+            for (Enemy enemy : enemies) enemyPool.free(enemy);
+        }
+        enemies.clear();
+        towers.clear();
+        if (projectilePool != null) projectilePool.clearActiveEffects();
+        if (splashIndicators != null) splashIndicators.clear();
+        if (hud != null) hud.clearTransientPopups();
+        if (selectedTower != null) selectedTower.setSelected(false);
+        selectedTower = null;
+        previewTower = null;
+        previewEnemy = false;
+        movingTower = null;
+        movingTowerCost = 0;
+        placingKind = null;
+        bossExplosionTimer = 0f;
+        bossExplosionPosition.setZero();
+        wasWaveActive = false;
     }
 
     // Pilih MAp
     private void selectMap(int mapId) {
 
+        clearGameplayResidue();
         currentMapId = mapId;
 
         map = new GameMap(mapId == 2 ? new Map2() : new Map1());
-        towers.clear();
-        enemies.clear();
-        selectedTower = null;
-        previewTower = null;
-        movingTower = null;
-        movingTowerCost = 0;
-        placingKind = null;
         baseHp = MAX_BASE_HP;
         denny = 1000;
         waveManager = new WaveManager();
-        wasWaveActive = false;
         if (hud != null) hud.resetPlaybackControls();
 
         // Rebuild the factory and pool against the newly selected map's waypoint list.
@@ -808,13 +834,7 @@ public class EtherealTDGame extends ApplicationAdapter {
             gameOverScreen = null;
         }
         gameOver = false;
-        enemies.clear();
-        towers.clear();
-        selectedTower = null;
-        previewTower = null;
-        movingTower = null;
-        movingTowerCost = 0;
-        placingKind = null;
+        clearGameplayResidue();
         baseHp = MAX_BASE_HP;
         denny = 1000;
         waveManager = new WaveManager();
@@ -836,6 +856,7 @@ public class EtherealTDGame extends ApplicationAdapter {
             setState(pausedGameplayState == null ? new PlayingState() : pausedGameplayState);
         }
         pausedGameplayState = null;
+        clearGameplayResidue();
         debugWindow.close();
         if (gameOverScreen != null) {
             gameOverScreen.dispose();
@@ -1107,7 +1128,7 @@ public class EtherealTDGame extends ApplicationAdapter {
                             (com.etherealtowerdefense.game.entities.enemyType.elite.Girtablullu) e;
                         if (boss.wasKilledDuringShield()) {
                             bossExplosionPosition.set(e.getPosition());
-                            bossExplosionTimer = 0.75f;
+                            bossExplosionTimer = BOSS_EXPLOSION_DURATION;
                             // Apply the 200-damage blast ONLY to other enemies in range (never to the base).
                             for (Enemy other : enemies) {
                                 if (other != e && other.isActive() && other.getPosition().dst(e.getPosition()) <= boss.EXPLOSION_RADIUS) {
@@ -1115,6 +1136,21 @@ public class EtherealTDGame extends ApplicationAdapter {
                                 }
                             }
                         }
+                    }
+                    if (e instanceof FreddyFazbear && enemyPool != null) {
+                        for (int delay = 0; delay < 3; delay++) {
+                            Freddle freddle = (Freddle) enemyPool.obtain(EnemyFactory.Type.FREDDLE);
+                            freddle.setPositionAndPathProgressFrom(e);
+                            freddle.setActivationDelay(delay);
+                            enemies.add(freddle);
+                        }
+                    } else if (e instanceof Freddle) {
+                        splashIndicators.spawn(
+                            e.getPosition(),
+                            Freddle.EXPLOSION_RADIUS,
+                            FREDDLE_EXPLOSION_COLOR
+                        );
+                        ((Freddle) e).stunNearbyTowers(towers);
                     }
                 }
                 enemies.remove(i);
@@ -1185,12 +1221,46 @@ public class EtherealTDGame extends ApplicationAdapter {
     private void drawEnemyEffects() {
         shapes.begin(ShapeRenderer.ShapeType.Line);
         for (Enemy enemy : enemies) enemy.drawEffect(shapes);
-        if (bossExplosionTimer > 0f) {
-            shapes.setColor(1f, 0.45f, 0.05f, bossExplosionTimer / 0.75f);
-            shapes.circle(bossExplosionPosition.x, bossExplosionPosition.y,
-                com.etherealtowerdefense.game.entities.enemyType.elite.Girtablullu.EXPLOSION_RADIUS, 64);
-        }
         shapes.end();
+
+        batch.begin();
+        for (Enemy enemy : enemies) {
+            if (!enemy.isActive()) continue;
+            boolean girtablulluShield = enemy instanceof Girtablullu
+                && ((Girtablullu) enemy).isShieldActive();
+            int shieldCount = enemy.getShieldHits();
+            if (!girtablulluShield && shieldCount <= 0) continue;
+
+            float iconSize = girtablulluShield ? 32f : 22f;
+            float centerX = enemy.getPosition().x;
+            float iconY = enemy.getPosition().y + enemy.getRenderHeight() / 2f + 8f;
+            if (shieldCount > 1) {
+                rackFont.setColor(Color.WHITE);
+                shieldCountLayout.setText(rackFont, shieldCount + "x");
+                float gap = 3f;
+                float groupWidth = shieldCountLayout.width + gap + iconSize;
+                float groupX = centerX - groupWidth / 2f;
+                float textY = iconY + (iconSize + shieldCountLayout.height) / 2f;
+                rackFont.draw(batch, shieldCountLayout, groupX, textY);
+                batch.draw(shieldIconTexture, groupX + shieldCountLayout.width + gap,
+                    iconY, iconSize, iconSize);
+            } else {
+                batch.draw(shieldIconTexture, centerX - iconSize / 2f, iconY, iconSize, iconSize);
+            }
+        }
+
+        if (bossExplosionTimer > 0f) {
+            float progress = 1f - bossExplosionTimer / BOSS_EXPLOSION_DURATION;
+            float size = 24f + (Girtablullu.EXPLOSION_RADIUS * 2f - 24f) * progress;
+            batch.setColor(1f, 1f, 1f, 1f - progress);
+            batch.draw(mortarFireFieldTexture,
+                bossExplosionPosition.x - size / 2f,
+                bossExplosionPosition.y - size / 2f,
+                size, size);
+        }
+        batch.setColor(Color.WHITE);
+        rackFont.setColor(Color.WHITE);
+        batch.end();
     }
 
     // placement thing ghost oooo
@@ -1378,6 +1448,7 @@ public class EtherealTDGame extends ApplicationAdapter {
         mortarRoundTexture.dispose();
         mortarFireFieldTexture.dispose();
         mortarIceFieldTexture.dispose();
+        shieldIconTexture.dispose();
 
         blastCrawlerTexture.dispose();
         alpecaTexture.dispose();
