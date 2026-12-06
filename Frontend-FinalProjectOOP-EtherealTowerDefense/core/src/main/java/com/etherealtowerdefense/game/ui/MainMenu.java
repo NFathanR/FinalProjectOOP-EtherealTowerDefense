@@ -13,24 +13,60 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 import com.etherealtowerdefense.game.factories.FontFactory;
+import com.etherealtowerdefense.game.network.BackendApiClient;
+import com.etherealtowerdefense.game.network.SessionManager;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import java.util.function.IntConsumer;
 
 public class MainMenu extends InputAdapter {
+
+    public interface MenuListener {
+        void onNewGame();
+        void onContinue();
+        void onRegister();
+        void onLogin();
+    }
+
+    public interface LeaderboardDataSource {
+        void refreshLeaderboard(LeaderboardCallback callback);
+    }
+
+    public interface LeaderboardCallback {
+        void onLoaded(List<BackendApiClient.LeaderboardRow> rows, String errorMessage);
+    }
+
+    private static final int BUTTON_COUNT = 5;
     private static final float W = 1600f, H = 900f;
     private static final float TRANSITION_TIME = 0.85f;
-    private static final float[] BUTTON_Y = {430f, 330f, 230f, 130f};
-    private static final String[] BUTTON_LABELS = {"New Game", "Continue", "Settings", "Quit Game"};
-    private static final String[] BUTTON_ICONS = {"icons/icon_play.png", "icons/icon_save.png", "icons/icon_settings.png", "icons/icon_exit.png"};
+    private static final float[] BUTTON_Y = {455f, 365f, 275f, 185f, 95f};
+    private static final String[] BUTTON_LABELS = {"New Game", "Continue", "Register", "Login", "Quit Game"};
+    private static final String[] BUTTON_ICONS = {
+        "icons/icon_play.png",
+        "icons/icon_save.png",
+        "icons/icon_settings.png",
+        "icons/icon_settings.png",
+        "icons/icon_exit.png"
+    };
 
     private final SpriteBatch batch = new SpriteBatch();
     private final FitViewport viewport = new FitViewport(W, H);
     private final Vector2 mouse = new Vector2();
     private final IntConsumer onMapSelected;
+    private MenuListener menuListener;
+    private LeaderboardDataSource leaderboardSource;
+    private final List<BackendApiClient.LeaderboardRow> leaderboardRows = new ArrayList<>();
+    private String leaderboardError = "";
+    private float leaderboardRefreshTimer = 0f;
+    private boolean leaderboardVisible = true;
+    private final BitmapFont smallFont = FontFactory.get(24);
+    private final BitmapFont leaderboardFont = FontFactory.get(26);
 
     private final Texture background, logo, panel, highlighter, selectMap, papago, melinde;
-    private final Texture[] icons = new Texture[4];
-    private final BitmapFont menuFont = FontFactory.get(38);
+    private final Texture[] icons = new Texture[BUTTON_COUNT];
+    private final BitmapFont menuFont = FontFactory.get(34);
     private final BitmapFont mapFont = FontFactory.get(58);
     private final GlyphLayout layout = new GlyphLayout();
 
@@ -69,6 +105,10 @@ public class MainMenu extends InputAdapter {
 
     public InputAdapter getInputProcessor() { return this; }
 
+    public void setLeaderboardVisible(boolean visible) {
+        this.leaderboardVisible = visible;
+    }
+
     public void render(float delta) {
         delta = Math.min(delta, 0.05f);
         elapsed += delta;
@@ -97,6 +137,7 @@ public class MainMenu extends InputAdapter {
         drawBackground();
         drawMainMenu(intro);
         drawMapSelection();
+        drawLeaderboardPanel();
         batch.end();
     }
 
@@ -122,17 +163,17 @@ public class MainMenu extends InputAdapter {
         batch.draw(logo, 18f + slide, 485f + logoBob, 700f, 420f);
 
         float highlightX = 96f + slide;
-        batch.draw(highlighter, highlightX, highlightY, 523f, 100f);
+        batch.draw(highlighter, highlightX, highlightY, 523f, 82f);
 
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < BUTTON_COUNT; i++) {
             boolean selected = i == hoveredButton;
             Color c = selected ? Color.BLACK : Color.WHITE;
             batch.setColor(c.r, c.g, c.b, visibility);
-            float iconSize = i == 2 ? 52f : 48f;
-            batch.draw(icons[i], 215f + slide, BUTTON_Y[i] + 24f, iconSize, iconSize);
+            float iconSize = i == 2 ? 48f : 44f;
+            batch.draw(icons[i], 215f + slide, BUTTON_Y[i] + 18f, iconSize, iconSize);
             menuFont.setColor(c.r, c.g, c.b, visibility);
             layout.setText(menuFont, BUTTON_LABELS[i]);
-            menuFont.draw(batch, layout, 306f + slide, BUTTON_Y[i] + 61f);
+            menuFont.draw(batch, layout, 306f + slide, BUTTON_Y[i] + 52f);
         }
         batch.setColor(1f, 1f, 1f, 1f);
         menuFont.setColor(Color.WHITE);
@@ -162,46 +203,25 @@ public class MainMenu extends InputAdapter {
 
         if (transition < 0.5f) {
             hoveredMap = -1;
-
             int found = -1;
-
-            for (int i = 0; i < 4; i++) {
+            for (int i = 0; i < BUTTON_COUNT; i++) {
                 float y = BUTTON_Y[i];
-
-                if (mouse.x >= 96f && mouse.x <= 619f &&
-                    mouse.y >= y && mouse.y <= y + 100f) {
-
+                if (mouse.x >= 96f && mouse.x <= 619f && mouse.y >= y && mouse.y <= y + 82f) {
                     found = i;
                     break;
                 }
             }
-
-            if (found >= 0) {
-                hoveredButton = found;
-            }
-
+            if (found >= 0) hoveredButton = found;
         } else if (transition >= 0.95f && transitionTimer >= TRANSITION_TIME) {
-
             hoveredMap = -1;
-
-            // Papago Hollow (Map 1)
-            if (mouse.x >= 1000f && mouse.x <= 1530f &&
-                mouse.y >= 395f && mouse.y <= 690f) {
-
+            if (mouse.x >= 1000f && mouse.x <= 1530f && mouse.y >= 395f && mouse.y <= 690f) {
                 hoveredMap = 1;
-            }
-
-            // Melinde Hollow (Map 2)
-            else if (mouse.x >= 1000f && mouse.x <= 1530f &&
-                mouse.y >= 165f && mouse.y <= 345f) {
-
+            } else if (mouse.x >= 1000f && mouse.x <= 1530f && mouse.y >= 165f && mouse.y <= 345f) {
                 hoveredMap = 2;
             }
-
         } else {
             hoveredMap = -1;
         }
-
         return true;
     }
 
@@ -210,13 +230,34 @@ public class MainMenu extends InputAdapter {
         if (button != Input.Buttons.LEFT) return false;
         viewport.unproject(mouse.set(screenX, screenY));
         if (transition < 0.5f) {
-            for (int i = 0; i < 4; i++) {
+            for (int i = 0; i < BUTTON_COUNT; i++) {
                 float y = BUTTON_Y[i];
-                if (mouse.x >= 96f && mouse.x <= 619f && mouse.y >= y && mouse.y <= y + 100f) {
+                if (mouse.x >= 96f && mouse.x <= 619f && mouse.y >= y && mouse.y <= y + 82f) {
                     hoveredButton = i;
-                    if (i == 0) beginTransition(1f);
-                    else if (i == 3) Gdx.app.exit();
-
+                    switch (i) {
+                        case 0:
+                            setLeaderboardVisible(false);
+                            if (menuListener != null) menuListener.onNewGame();
+                            else beginTransition(1f);
+                            break;
+                        case 1:
+                            setLeaderboardVisible(false);
+                            if (menuListener != null) menuListener.onContinue();
+                            break;
+                        case 2:
+                            setLeaderboardVisible(false);
+                            if (menuListener != null) menuListener.onRegister();
+                            break;
+                        case 3:
+                            setLeaderboardVisible(false);
+                            if (menuListener != null) menuListener.onLogin();
+                            break;
+                        case 4:
+                            Gdx.app.exit();
+                            break;
+                        default:
+                            break;
+                    }
                     return true;
                 }
             }
@@ -237,9 +278,86 @@ public class MainMenu extends InputAdapter {
     public boolean keyDown(int keycode) {
         if (keycode == Input.Keys.ESCAPE && transition > 0f) {
             beginTransition(0f);
+            setLeaderboardVisible(true);
             return true;
         }
         return false;
+    }
+
+    public void setMenuListener(MenuListener listener) {
+        this.menuListener = listener;
+    }
+
+    public void setLeaderboardDataSource(LeaderboardDataSource source) {
+        this.leaderboardSource = source;
+        requestLeaderboardRefresh();
+    }
+
+    public void requestLeaderboardRefresh() {
+        if (leaderboardSource == null) return;
+        leaderboardSource.refreshLeaderboard((rows, error) -> {
+            leaderboardRows.clear();
+            if (rows != null) leaderboardRows.addAll(rows);
+            leaderboardError = error == null ? "" : error;
+        });
+    }
+
+    public void beginMapSelection() {
+        beginTransition(1f);
+    }
+
+    private void drawLeaderboardPanel() {
+        if (!leaderboardVisible || transition > 0.001f) return;
+
+        leaderboardRefreshTimer += Gdx.graphics.getDeltaTime();
+        if (leaderboardRefreshTimer > 12f) {
+            leaderboardRefreshTimer = 0f;
+            requestLeaderboardRefresh();
+        }
+
+        float panelX = 980f;
+        float panelY = 120f;
+        float panelW = 560f;
+        float panelH = 520f;
+        batch.setColor(0f, 0f, 0f, 0.55f);
+        batch.draw(highlighter, panelX, panelY, panelW, panelH);
+        batch.setColor(Color.WHITE);
+
+        leaderboardFont.setColor(Color.WHITE);
+        leaderboardFont.draw(batch, "LEADERBOARD", panelX + 22f, panelY + panelH - 18f);
+
+        SessionManager session = SessionManager.get();
+        if (session.isLoggedIn()) {
+            smallFont.setColor(0.75f, 0.95f, 1f, 1f);
+            String personal = "Hi " + session.getUsername() + "  |  Wave: " + session.getPersonalBestWave()
+                + "  Rank: " + (session.getPersonalRank() <= 0 ? "-" : "#" + session.getPersonalRank());
+            smallFont.draw(batch, personal, panelX + 22f, panelY + panelH - 52f);
+        } else {
+            smallFont.setColor(0.85f, 0.85f, 0.85f, 1f);
+            smallFont.draw(batch, "Please login", panelX + 22f, panelY + panelH - 52f);
+        }
+
+        float y = panelY + panelH - 90f;
+        if (!leaderboardError.isEmpty()) {
+            smallFont.setColor(1f, 0.5f, 0.45f, 1f);
+            smallFont.draw(batch, leaderboardError, panelX + 22f, y);
+            return;
+        }
+
+        smallFont.setColor(0.9f, 0.92f, 0.95f, 1f);
+        if (leaderboardRows.isEmpty()) {
+            smallFont.draw(batch, "No data", panelX + 22f, y);
+            return;
+        }
+
+        for (int i = 0; i < Math.min(8, leaderboardRows.size()); i++) {
+            BackendApiClient.LeaderboardRow row = leaderboardRows.get(i);
+            String line = row.rank() + ". " + row.username() + "  wave " + row.wave();
+            smallFont.draw(batch, line, panelX + 22f, y);
+            y -= 34f;
+        }
+        smallFont.setColor(Color.WHITE);
+        leaderboardFont.setColor(Color.WHITE);
     }
 
     public void resetToMainMenu() {
@@ -250,6 +368,7 @@ public class MainMenu extends InputAdapter {
         highlightY = BUTTON_Y[0];
         introTimer = 0f;
         panelSlide = -720f;
+        setLeaderboardVisible(true);
     }
 
     public void resize(int width, int height) { viewport.update(width, height, true); }

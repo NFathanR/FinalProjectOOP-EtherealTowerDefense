@@ -14,10 +14,10 @@ public interface HighScoreRepository extends JpaRepository<HighScore, Long> {
 
     Optional<HighScore> findByUser(GameUser user);
 
-    @EntityGraph(attributePaths = "user")
-    List<HighScore> findAllByOrderByScoreDescAchievedAtAsc(Pageable pageable);
+    @EntityGraph(attributePaths = "user")   // ikut memuat pemilik skor agar username bisa dibaca
+    List<HighScore> findAllByOrderByWaveDescAchievedAtAsc(Pageable pageable);
 
-    long countByScoreGreaterThan(int score);
+    long countByWaveGreaterThan(int wave);
 
-    long countByScoreAndAchievedAtBefore(int score, Instant achievedAt);
+    long countByWaveAndAchievedAtBefore(int wave, Instant achievedAt);
 }

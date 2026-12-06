@@ -32,18 +32,18 @@ public class AuthService {
     public GameUser register(String username, String password) {
         String name = username == null ? "" : username.trim();
         if (!name.matches("[A-Za-z0-9_]{3,32}")) {
-            throw bad("username 3-32 karakter: huruf, angka, atau _");
+            throw bad("Username 3-32 character:");
         }
         if (password == null || password.length() < 6) {
-            throw bad("password minimal 6 karakter");
+            throw bad("Password minimum 6 character");
         }
         if (users.existsByUsername(name)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Username sudah dipakai");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Username used!");
         }
         try {
             return users.save(new GameUser(name, PasswordHasher.hash(password)));
         } catch (DataIntegrityViolationException e) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Username sudah dipakai");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Username used!");
         }
     }
 
@@ -58,9 +58,12 @@ public class AuthService {
     }
 
     public void logout(String authorizationHeader) {
-        tokens.deleteById(extractToken(authorizationHeader));
+        AuthToken stored = tokens.findById(extractToken(authorizationHeader))
+                .orElseThrow(AuthService::unauthorized);
+        tokens.delete(stored);
     }
 
+    /** Dipanggil endpoint yang butuh login: mengembalikan pemilik token, atau melempar 401. */
     public GameUser requireUser(String authorizationHeader) {
         AuthToken stored = tokens.findById(extractToken(authorizationHeader))
             .orElseThrow(AuthService::unauthorized);
