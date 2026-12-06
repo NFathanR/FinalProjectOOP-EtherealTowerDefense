@@ -25,8 +25,9 @@ public class Enemy {
     private float initialSpeed;
     private float initialMaxHealth;
     private float burnTimer, burnTickTimer, burnDamage;
-    private float slowTimer, stunTimer;
+    private float slowTimer, freezeTimer, stunTimer;
     private float originalSpeed;
+    private final Color renderTint = new Color(Color.WHITE);
 
     protected float hitFlashTimer;
     protected float shakeTimer;
@@ -37,6 +38,11 @@ public class Enemy {
     private static final float FLASH_DURATION = 0.12f;
     private static final float SHAKE_DURATION = 0.18f;
     private static final float SHAKE_INTENSITY = 3f;
+    private static final Color FIRE_TINT = new Color(1f, 0.48f, 0.08f, 1f);
+    private static final Color SLOW_TINT = new Color(0.06f, 0.1f, 0.34f, 1f);
+    private static final Color FREEZE_TINT = new Color(0.48f, 0.78f, 1f, 1f);
+    private static final Color STUN_TINT = new Color(0.34f, 0.27f, 0.4f, 1f);
+    private static final Color DAMAGE_TINT = new Color(1f, 0.2f, 0.2f, 1f);
 
     protected SoundManager soundManager;
 
@@ -71,7 +77,7 @@ public class Enemy {
             lastMovementDirection.set(path.get(1)).sub(path.get(0)).nor();
         }
         this.hitFlashTimer = 0f;
-        burnTimer = burnTickTimer = burnDamage = slowTimer = stunTimer = 0f;
+        burnTimer = burnTickTimer = burnDamage = slowTimer = freezeTimer = stunTimer = 0f;
         this.shakeTimer = 0f;
         this.shakeX = 0f;
         this.shakeY = 0f;
@@ -101,12 +107,15 @@ public class Enemy {
             burnTickTimer -= delta;
             while (burnTickTimer <= 0f && burnTimer > 0f && active) {
                 damage(burnDamage);
-                burnTickTimer += 1f;
+                burnTickTimer += 0.5f;
             }
         }
         slowTimer = Math.max(0f, slowTimer - delta);
+        freezeTimer = Math.max(0f, freezeTimer - delta);
         stunTimer = Math.max(0f, stunTimer - delta);
-        float remaining = (stunTimer > 0f ? 0f : speed * (slowTimer > 0f ? 0.5f : 1f)) * delta;
+        float remaining = (stunTimer > 0f || freezeTimer > 0f
+            ? 0f
+            : speed * (slowTimer > 0f ? 0.5f : 1f)) * delta;
 
         if (this.shakeTimer > 0f) {
             float progress = this.shakeTimer / SHAKE_DURATION;
@@ -170,10 +179,15 @@ public class Enemy {
         if (!active) return;
 
         Color previousColor = batch.getColor().cpy();
-
+        renderTint.set(Color.WHITE);
+        if (freezeTimer > 0f) renderTint.lerp(FREEZE_TINT, 0.7f);
+        else if (stunTimer > 0f) renderTint.lerp(STUN_TINT, 0.5f);
+        else if (slowTimer > 0f) renderTint.lerp(SLOW_TINT, 0.5f);
+        else if (burnTimer > 0f) renderTint.lerp(FIRE_TINT, 0.5f);
         if (hitFlashTimer > 0f) {
-            batch.setColor(1f, 0.2f, 0.2f, 1f);
+            renderTint.lerp(DAMAGE_TINT, Math.min(1f, hitFlashTimer / FLASH_DURATION));
         }
+        batch.setColor(renderTint);
 
         batch.draw(
             texture,
@@ -230,15 +244,19 @@ public class Enemy {
     }
 
     public void applyBurn(float duration, float damagePerSecond) {
+        if (burnTimer <= 0f) {
+            burnTickTimer = 1f;
+        }
         burnTimer = Math.max(burnTimer, duration);
         burnDamage = damagePerSecond;
-        burnTickTimer = 1f;
     }
     public void applySlow(float duration) { slowTimer = Math.max(slowTimer, duration); }
+    public void applyFreeze(float duration) { freezeTimer = Math.max(freezeTimer, duration); }
     public void applyStun(float duration) { stunTimer = Math.max(stunTimer, duration); }
     protected float getStunDamageMultiplier() { return stunTimer > 0f ? 1.3f : 1f; }
     public float getBurnDuration() { return burnTimer; }
     public float getSlowDuration() { return slowTimer; }
+    public float getFreezeDuration() { return freezeTimer; }
     public float getStunDuration() { return stunTimer; }
     public boolean isActive() { return active; }
     public boolean isBoss() { return false; }
@@ -261,7 +279,7 @@ public class Enemy {
         init(texture, path, initialSpeed, initialMaxHealth);
         speed = initialSpeed;
         health = maxHealth = initialMaxHealth;
-        burnTimer = burnTickTimer = burnDamage = slowTimer = stunTimer = 0f;
+        burnTimer = burnTickTimer = burnDamage = slowTimer = freezeTimer = stunTimer = 0f;
         active = true;
     }
     public int getBaseDamage() { return baseDamage; }

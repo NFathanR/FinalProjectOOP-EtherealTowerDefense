@@ -78,7 +78,31 @@ public class Tower {
     public int getSellRefund() {
         return (purchaseCost + upgradeCost) * 75 / 100;
     }
+    public int getUpgradeCost(String element) {
+        if ("Cannon".equals(displayName)) {
+            return "fire".equals(element) ? 500 : "ether".equals(element) ? 400 : 300;
+        }
+        if ("Mortar".equals(displayName)) {
+            return "fire".equals(element) ? 700 : "ether".equals(element) ? 900 : 500;
+        }
+        if ("Cannon Rotor".equals(displayName) && "ether".equals(element)) return 1000;
+        return "fire".equals(element) || "ice".equals(element)
+            || "electric".equals(element) || "ether".equals(element) ? 500 : 0;
+    }
     public boolean hasUpgrade() { return !"physical".equals(upgradedElement); }
+    public Texture getTextureForElement(String element) {
+        if (element == null || "physical".equalsIgnoreCase(element)) return texture;
+        return elementTextures.getOrDefault(element.toLowerCase(java.util.Locale.ROOT), texture);
+    }
+    public List<AttackStrategy.UpgradeStat> getUpgradeStats(String element) {
+        return strategy.getUpgradeStats(element);
+    }
+    public List<AttackStrategy.SidebarDetail> getSidebarDetails() {
+        return strategy.getSidebarDetails();
+    }
+    public List<AttackStrategy.SidebarDetail> getUpgradeDetails(String element) {
+        return strategy.getUpgradeDetails(element);
+    }
     public void setElementTexture(String element, Texture elementTexture) {
         if (element != null && elementTexture != null) {
             elementTextures.put(element.toLowerCase(), elementTexture);
@@ -95,8 +119,12 @@ public class Tower {
         displayElementName();
     }
     private void displayElementName() {
-        if (!hasUpgrade()) elementName = "Physical";
-        else elementName = upgradedElement.substring(0,1).toUpperCase() + upgradedElement.substring(1);
+        elementName = getElementName(upgradedElement);
+    }
+    public String getElementName(String element) {
+        if (element == null || "physical".equalsIgnoreCase(element)) return "Physical";
+        String normalized = element.toLowerCase(java.util.Locale.ROOT);
+        return normalized.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + normalized.substring(1);
     }
     public void applyElementEffect(Enemy enemy) {
         if (enemy == null || !hasUpgrade()) return;
@@ -220,10 +248,7 @@ public class Tower {
     public Float getAttackDamage() { return strategy.getDamage(); }
     public Float getAttackSpeed() { return strategy.getFireInterval(); }
     public Float getDps() {
-        Float dps = strategy.getDps();
-        if (dps == null) return null;
-        if ("Mortar".equals(displayName) && "electric".equals(upgradedElement)) return dps * 3f;
-        return dps;
+        return strategy.getDps();
     }
 
     public void draw(SpriteBatch batch) {
@@ -305,7 +330,7 @@ public class Tower {
 
     private void configureDefaultStats() {
         sidebarStats.clear();
-        sidebarStats.add(new StatLine("ATK", () -> formatStat(getAttackDamage())));
+        sidebarStats.add(new StatLine("ATK", () -> formatDamage(getAttackDamage())));
         sidebarStats.add(new StatLine("DPS", () -> { Float d = getDps(); return d == null ? "NULL" : String.valueOf(Math.round(d)); }));
         sidebarStats.add(new StatLine("ATK Speed", () -> getAttackSpeed() == null ? "NULL" : formatStat(getAttackSpeed()) + "s"));
         sidebarStats.add(new StatLine("Range", () -> formatStat(getRange())));
@@ -313,6 +338,9 @@ public class Tower {
     private String formatStat(Float value) {
         if (value == null) return "NULL";
         return Math.abs(value - Math.round(value)) < .001f ? String.valueOf(Math.round(value)) : String.format(java.util.Locale.US, "%.1f", value);
+    }
+    private String formatDamage(Float value) {
+        return value == null ? "NULL" : String.valueOf((int) Math.ceil(value));
     }
     public void setSidebarStats(StatLine... lines) {
         sidebarStats.clear();
@@ -330,6 +358,7 @@ public class Tower {
     public Vector2 getPosition() { return position; }
     public float getRange() { return range; }
     public AttackStrategy getStrategy() { return strategy; }
+    public void cancelPendingAttacks() { strategy.cancelPendingAttacks(); }
     public float getCollisionRadius() { return 28f; }
     public void setRotation(float rotation) { this.rotation = rotation; }
     public float getRotation() { return rotation; }

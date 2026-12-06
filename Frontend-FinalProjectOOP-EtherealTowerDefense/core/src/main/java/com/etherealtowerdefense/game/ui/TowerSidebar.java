@@ -11,17 +11,17 @@ import com.badlogic.gdx.scenes.scene2d.actions.Actions;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.ImageButton;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
+import com.badlogic.gdx.scenes.scene2d.ui.ScrollPane;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
 import com.badlogic.gdx.utils.Disposable;
 import com.etherealtowerdefense.game.entities.Tower;
+import com.etherealtowerdefense.game.strategies.AttackStrategy;
 
 import java.util.ArrayList;
-import java.util.IdentityHashMap;
 import java.util.List;
-import java.util.Map;
 
 public class TowerSidebar extends Table implements Disposable {
 
@@ -58,10 +58,19 @@ public class TowerSidebar extends Table implements Disposable {
             smallFont,
             new Color(.68f, .68f, .68f, 1f)
         );
+    private final Label.LabelStyle upgradeValueStyle =
+        new Label.LabelStyle(smallFont, new Color(.35f, .9f, .48f, 1f));
+    private final Label.LabelStyle upgradeNerfStyle =
+        new Label.LabelStyle(smallFont, new Color(1f, .35f, .35f, 1f));
 
     private final Table stats = new Table();
+    private final ScrollPane statsScroll = new ScrollPane(stats);
     private final Table elementRow = new Table();
+    private final com.badlogic.gdx.scenes.scene2d.utils.Drawable statBackground;
+    private final com.badlogic.gdx.scenes.scene2d.utils.Drawable upgradeStatBackground;
+    private final com.badlogic.gdx.scenes.scene2d.utils.Drawable upgradeNerfBackground;
 
+    private final com.badlogic.gdx.scenes.scene2d.utils.Drawable physicalElementDrawable;
     private final Label elementLabel = new Label("Physical", grey);
     private final Label nameLabel = new Label("Tower", white);
     private final Label uniqueLabel = new Label("", grey);
@@ -75,6 +84,7 @@ public class TowerSidebar extends Table implements Disposable {
     private Image buyDenny;
     private Image sellDenny;
     private final Image towerIcon;
+    private final Image elementIcon;
 
     private final ImageButton upgradeButton;
     private final ImageButton leftPriority;
@@ -103,6 +113,9 @@ public class TowerSidebar extends Table implements Disposable {
         this.listener = listener;
 
         setTransform(false);
+        statBackground = makeRounded(new Color(.075f, .075f, .075f, 1f));
+        upgradeStatBackground = makeRounded(new Color(.07f, .13f, .09f, 1f));
+        upgradeNerfBackground = makeRounded(new Color(.14f, .075f, .075f, 1f));
 
         Texture background = load("ui/sidebar/towersidebar.png");
 
@@ -154,18 +167,15 @@ public class TowerSidebar extends Table implements Disposable {
         uniqueLabel.setTouchable(Touchable.disabled);
         uniqueLabel.setPosition(14, 690);
 
-        Image physical = new Image(
-            new TextureRegionDrawable(
-                new com.badlogic.gdx.graphics.g2d.TextureRegion(
-                    load("icons/icon_physical.png")
-                )
-            )
+        physicalElementDrawable = new TextureRegionDrawable(
+            new com.badlogic.gdx.graphics.g2d.TextureRegion(load("icons/icon_physical.png"))
         );
+        elementIcon = new Image(physicalElementDrawable);
 
-        physical.setSize(22, 22);
-        physical.setPosition(14, 831);
-        physical.setTouchable(Touchable.disabled);
-        addActor(physical);
+        elementIcon.setSize(22, 22);
+        elementIcon.setPosition(14, 831);
+        elementIcon.setTouchable(Touchable.disabled);
+        addActor(elementIcon);
 
         elementLabel.setPosition(42, 832);
 
@@ -210,9 +220,13 @@ public class TowerSidebar extends Table implements Disposable {
             button.addListener(click(button, () -> selectElement(element)));
         }
 
-        stats.setBounds(12, 365, 296, 205);
+        statsScroll.setBounds(12, 365, 296, 205);
+        statsScroll.setScrollingDisabled(true, false);
+        statsScroll.setFadeScrollBars(false);
+        statsScroll.setOverscroll(false, false);
+        statsScroll.setScrollbarsVisible(true);
         stats.top().left();
-        addActor(stats);
+        addActor(statsScroll);
 
         priorityBg = new Image(
             makeSolid(new Color(.075f, .075f, .075f, 1f))
@@ -346,39 +360,17 @@ public class TowerSidebar extends Table implements Disposable {
     }
 
     private int getElementCost(String element) {
-        String name = tower.getDisplayName();
-        if ("Cannon".equals(name)) return "fire".equals(element) ? 500 : "ether".equals(element) ? 400 : 300;
-        if ("Mortar".equals(name)) return "fire".equals(element) ? 700 : "ether".equals(element) ? 900 : 500;
-        if ("Cannon Rotor".equals(name) && "ether".equals(element)) return 1000;
-        return 500;
+        return tower.getUpgradeCost(element);
     }
 
-    private String effectDescription(String element) {
-        String type = tower.getDisplayName();
-        if ("fire".equals(element)) {
-            if ("Caesar Shield".equals(type)) return "Burn 3s";
-            if ("Mortar".equals(type)) return "Fire field 7s";
-            if ("Cannon".equals(type)) return "+15 DMG / Burn 7s";
-            return "Burn 7s";
+    private com.badlogic.gdx.scenes.scene2d.utils.Drawable getElementDrawable(String element) {
+        if ("physical".equals(element)) {
+            return physicalElementDrawable;
         }
-        if ("ice".equals(element)) {
-            if ("Caesar Shield".equals(type)) return "Slow 3s";
-            if ("Mortar".equals(type)) return "Ice field 7s";
-            return "Slow 7s";
+        for (int i = 0; i < ELEMENTS.length; i++) {
+            if (ELEMENTS[i].equals(element)) return elementColor[i];
         }
-        if ("electric".equals(element)) {
-            if ("Cannon".equals(tower.getDisplayName())) return "ATK Speed 0.5s";
-            if ("Mortar".equals(tower.getDisplayName())) return "3 shots / -50% DMG";
-            if ("Caesar Shield".equals(type)) return "3 hits / -50% DMG";
-            return "Burst delay 0.18s";
-        }
-        if ("ether".equals(element)) {
-            if ("Cannon".equals(tower.getDisplayName())) return "Splash";
-            if ("Mortar".equals(tower.getDisplayName())) return "Stun 3s";
-            if ("Caesar Shield".equals(tower.getDisplayName())) return "Stun 3s / 3rd swing";
-            return "Stun 0.3s";
-        }
-        return "";
+        return physicalElementDrawable;
     }
 
     private ImageButton imageButton(String up, String down) {
@@ -510,7 +502,9 @@ public class TowerSidebar extends Table implements Disposable {
         tower = selected;
         confirmingSell = false;
         upgradeMode = false;
-        selectedElement = "fire";
+        selectedElement = selected != null && selected.hasUpgrade()
+            ? selected.getUpgradedElement()
+            : "fire";
 
         setVisible(true);
         open = true;
@@ -654,15 +648,13 @@ public class TowerSidebar extends Table implements Disposable {
     private void addStat(String name, String value) {
         Table row = new Table();
 
-        row.setBackground(
-            makeRounded(new Color(.075f, .075f, .075f, 1f))
-        );
+        row.setBackground(statBackground);
 
         Label nameLabel = new Label(name, statStyle);
         Label valueLabel = new Label(value, statStyle);
 
-        nameLabel.setFontScale(1.05f);
-        valueLabel.setFontScale(1.05f);
+        fitText(nameLabel, 1.05f);
+        fitText(valueLabel, 1.05f);
 
         row.add(nameLabel)
             .left()
@@ -675,9 +667,82 @@ public class TowerSidebar extends Table implements Disposable {
 
         stats.add(row)
             .width(296)
-            .height(31)
-            .padBottom(5)
+            .height(28)
+            .padBottom(3)
             .row();
+    }
+
+    private void addUpgradeStat(AttackStrategy.UpgradeStat stat) {
+        Table row = new Table();
+
+        boolean attackSpeed = "ATK Speed".equals(stat.name);
+        boolean isBuff = attackSpeed
+            ? stat.upgraded < stat.current
+            : stat.upgraded > stat.current;
+        row.setBackground(isBuff ? upgradeStatBackground : upgradeNerfBackground);
+        Label.LabelStyle changeStyle = isBuff ? upgradeValueStyle : upgradeNerfStyle;
+
+        Label name = new Label(stat.name, statStyle);
+        String currentValue = "DMG".equals(stat.name)
+            ? damageValue(stat.current)
+            : value(stat.current);
+        String upgradedValue = "DMG".equals(stat.name)
+            ? damageValue(stat.upgraded)
+            : value(stat.upgraded);
+        Label current = new Label(currentValue + stat.unit, statStyle);
+        Label arrow = new Label(">", changeStyle);
+        Label upgraded = new Label(upgradedValue + stat.unit, changeStyle);
+        fitText(name, 1.05f);
+        fitText(current, 1.05f);
+        arrow.setFontScale(1.05f);
+        fitText(upgraded, 1.05f);
+
+        row.add(name).left().expandX().padLeft(12f);
+        row.add(current).right().padRight(8f);
+        row.add(arrow).center().padRight(8f);
+        row.add(upgraded).right().padRight(12f);
+        stats.add(row).width(296f).height(29f).padBottom(3f).row();
+    }
+
+    private String damageValue(float damage) {
+        return String.valueOf((int) Math.ceil(damage));
+    }
+
+    private void addDetail(AttackStrategy.SidebarDetail detail, boolean preview) {
+        Table row = new Table();
+        boolean nerf = preview && detail.nerf;
+        row.setBackground(preview
+            ? (nerf ? upgradeNerfBackground : upgradeStatBackground)
+            : statBackground);
+        Label.LabelStyle valueStyle = nerf ? upgradeNerfStyle : upgradeValueStyle;
+        Label label = new Label(detail.label, statStyle);
+        fitText(label, 1.05f);
+        row.add(label).left().expandX().padLeft(12f);
+
+        if (preview && detail.comparison) {
+            Label current = new Label(detail.currentValue, statStyle);
+            Label arrow = new Label(">", valueStyle);
+            Label upgraded = new Label(detail.upgradedValue, valueStyle);
+            fitText(current, 1.05f);
+            arrow.setFontScale(1.05f);
+            fitText(upgraded, 1.05f);
+            row.add(current).right().padRight(8f);
+            row.add(arrow).center().padRight(8f);
+            row.add(upgraded).right().padRight(12f);
+        } else {
+            String valueText = preview ? detail.upgradedValue : detail.currentValue;
+            Label value = new Label(valueText, preview ? valueStyle : statStyle);
+            fitText(value, 1.05f);
+            value.setAlignment(com.badlogic.gdx.utils.Align.right);
+            row.add(value).right().expandX().fillX().padRight(12f);
+        }
+        stats.add(row).width(296f).height(28f).padBottom(3f).row();
+    }
+
+    private void fitText(Label label, float baseScale) {
+        int length = label.getText().length();
+        float scale = length > 13 ? 0.78f : length >= 9 ? 0.88f : baseScale;
+        label.setFontScale(scale);
     }
 
     private void updateSellText() {
@@ -692,8 +757,12 @@ public class TowerSidebar extends Table implements Disposable {
     private void refresh() {
         if (tower == null) return;
 
+        String displayElement = upgradeMode ? selectedElement : tower.getUpgradedElement();
         nameLabel.setText(tower.getDisplayName());
-        elementLabel.setText(tower.getElementName());
+        elementLabel.setText(upgradeMode
+            ? tower.getElementName(displayElement)
+            : tower.getElementName());
+        elementIcon.setDrawable(getElementDrawable(displayElement));
 
         uniqueLabel.setText(
             "Lifetime Damage: "
@@ -703,11 +772,12 @@ public class TowerSidebar extends Table implements Disposable {
         towerIcon.setDrawable(
             new TextureRegionDrawable(
                 new com.badlogic.gdx.graphics.g2d.TextureRegion(
-                    tower.getTexture()
+                    tower.getTextureForElement(displayElement)
                 )
             )
         );
 
+        elementIcon.setVisible(true);
         elementLabel.setVisible(true);
         nameLabel.setVisible(true);
         uniqueLabel.setVisible(true);
@@ -752,47 +822,28 @@ public class TowerSidebar extends Table implements Disposable {
         stats.clearChildren();
 
         if (upgradeMode) {
-            float damage = tower.getAttackDamage() == null ? 0f : tower.getAttackDamage();
-            float interval = tower.getAttackSpeed() == null ? 0f : tower.getAttackSpeed();
-            float dps = tower.getDps() == null ? 0f : tower.getDps();
-            float nextDamage = damage;
-            float nextInterval = interval;
-            float nextDps = dps;
-            String type = tower.getDisplayName();
-            if ("Cannon".equals(type)) {
-                if ("fire".equals(selectedElement)) nextDamage += 15f;
-                if ("electric".equals(selectedElement)) nextInterval = .5f;
-                nextDps = nextDamage / nextInterval;
-            } else if ("Mortar".equals(type)) {
-                if ("electric".equals(selectedElement)) { nextDamage *= .5f; nextDps = nextDamage * 3f / nextInterval; }
-                if ("ether".equals(selectedElement)) { nextInterval += 1f; nextDps = nextDamage / nextInterval; }
-            } else if ("Cannon Rotor".equals(type)) {
-                if ("electric".equals(selectedElement)) { nextDamage *= .2f; nextInterval = .18f; nextDps = nextDamage / nextInterval; }
-            } else if ("Caesar Shield".equals(type)) {
-                if ("electric".equals(selectedElement)) { nextDamage *= .5f; nextDps = nextDamage * 3f / Math.max(1.8f, interval); }
+            for (AttackStrategy.UpgradeStat stat : tower.getUpgradeStats(selectedElement)) {
+                addUpgradeStat(stat);
             }
-            addStat("DMG", value(damage) + " > " + value(nextDamage));
-            addStat("DPS", value(dps) + " > " + value(nextDps));
-            addStat("ATK Speed", value(interval) + "s > " + value(nextInterval) + "s");
-            addStat("Range", value(tower.getRange()));
-            addStat("Effect", effectDescription(selectedElement));
-            stats.setY(315f);
+            for (AttackStrategy.SidebarDetail detail : tower.getUpgradeDetails(selectedElement)) {
+                addDetail(detail, true);
+            }
+            statsScroll.setY(315f);
         } else {
             for (Tower.StatLine line : tower.getSidebarStats()) {
                 String statValue = line.value == null ? "-" : line.value.get();
                 addStat(line.label, statValue);
             }
-            if (tower.hasUpgrade()) {
-                String effect = effectDescription(tower.getUpgradedElement());
-                if ("Caesar Shield".equals(tower.getDisplayName()) && "ether".equals(tower.getUpgradedElement()))
-                    effect = "Stun 3s (every 3rd swing)";
-                if ("Cannon Rotor".equals(tower.getDisplayName()) && "ether".equals(tower.getUpgradedElement()))
-                    effect = "Stun 0.3s";
-                addStat("Effect", effect);
+            for (AttackStrategy.SidebarDetail detail : tower.getSidebarDetails()) {
+                addDetail(detail, false);
             }
-            stats.setY(365f);
+            statsScroll.setY(365f);
         }
 
+        stats.setWidth(296f);
+        stats.pack();
+        statsScroll.layout();
+        statsScroll.setScrollY(0f);
         stats.top().left();
 
         if (upgradeMode) {
