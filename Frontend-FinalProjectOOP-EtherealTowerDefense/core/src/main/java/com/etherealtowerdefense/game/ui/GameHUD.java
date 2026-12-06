@@ -230,10 +230,37 @@ public class GameHUD implements Disposable {
         bottomBarUI.setWaveStatus(waveActive, wave);
     }
 
-    public boolean isAutoplayEnabled() { return bottomBarUI.isAutoplayEnabled(); }
-    public float getSpeedMultiplier() { return bottomBarUI.getSpeedMultiplier(); }
-    public void togglePauseFromKeyboard() { bottomBarUI.togglePauseFromKeyboard(); }
-    public void resetPlaybackControls() { bottomBarUI.resetControls(); }
+    public boolean isAutoplayEnabled() {
+        return bottomBarUI.isAutoplayEnabled();
+    }
+
+    public float getSpeedMultiplier() {
+        return bottomBarUI.getSpeedMultiplier();
+    }
+
+    public void togglePauseFromKeyboard() {
+        bottomBarUI.togglePauseFromKeyboard();
+    }
+
+    public void resetPlaybackControls() {
+        bottomBarUI.resetControls();
+    }
+
+    public void toggleAutoplayFromKeyboard() {
+        bottomBarUI.toggleAutoplayFromKeyboard();
+    }
+
+    public void toggleSpeedFromKeyboard() {
+        bottomBarUI.toggleSpeedFromKeyboard();
+    }
+
+    public boolean handleTowerSidebarShortcut(int keycode) {
+        return towerSidebar.handleKeyboardShortcut(keycode);
+    }
+
+    public void bopPlayButtonFromKeyboard() {
+        bottomBarUI.bopPlayButtonFromKeyboard();
+    }
 
     public Stage getStage() { return stage; }
     public void render(float delta) { stage.getViewport().apply(); stage.act(delta); stage.draw(); }

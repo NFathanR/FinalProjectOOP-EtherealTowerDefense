@@ -10,8 +10,8 @@ public class CannonStrategy implements AttackStrategy {
 
     private final ProjectilePool pool;
     private final Texture projectile;
-    private final float fireInterval;
-    private final float damage;
+    private float fireInterval;
+    private float damage;
     private final float projectileSpeed;
 
     public CannonStrategy(ProjectilePool pool, Texture projectile) {
@@ -36,6 +36,11 @@ public class CannonStrategy implements AttackStrategy {
     public void fire(Tower tower, Enemy target) {
         tower.triggerRecoil();
         pool.obtain(projectile, tower.getPosition(), target, projectileSpeed, damage, tower);
+    }
+
+    public void upgrade(String element) {
+        if ("fire".equals(element)) damage += 15f;
+        if ("electric".equals(element)) fireInterval = .5f;
     }
 
     @Override

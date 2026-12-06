@@ -141,14 +141,14 @@ public class EtherealTDGame extends ApplicationAdapter {
         shapes.setProjectionMatrix(worldCamera.combined);
 
 
-        cannonTexture = new Texture("towers/cannon.png");
-        cannonRotorTexture = new Texture("towers/cannonrotor.png");
-        mortarTexture = new Texture("towers/mortar.png");
-        caesarShieldTexture = new Texture("towers/caesarshield.png");
+        cannonTexture = new Texture("towers/cannon/cannon.png");
+        cannonRotorTexture = new Texture("towers/cannonrotor/cannonrotor.png");
+        mortarTexture = new Texture("towers/mortar/mortar.png");
+        caesarShieldTexture = new Texture("towers/caesarshield/caesarshield.png");
 
-        cannonballTexture = new Texture("projectiles/cannonball.png");
-        rotorBulletTexture = new Texture("projectiles/rotor_bullet.png");
-        mortarRoundTexture = new Texture("projectiles/mortar_round.png");
+        cannonballTexture = new Texture("projectiles/cannon/cannonball.png");
+        rotorBulletTexture = new Texture("projectiles/cannonrotor/rotor_bullet.png");
+        mortarRoundTexture = new Texture("projectiles/mortar/mortar_round.png");
 
         blastCrawlerTexture = new Texture("enemies/BlastCrawler.png");
         alpecaTexture = new Texture("enemies/Alpeca.png");
@@ -193,14 +193,50 @@ public class EtherealTDGame extends ApplicationAdapter {
 
         gameInput = new InputAdapter() {
 
+
             @Override
             public boolean keyDown(int keycode) {
 
+                // ESC: Cancel tower placement / movement.
                 if (keycode == Input.Keys.ESCAPE) {
                     cancelPlacement();
                     return true;
                 }
 
+                // Only process gameplay shortcuts during an active game.
+                if (!inMenu && !gameOver && hud != null) {
+
+                    // R: Toggle autoplay.
+                    if (keycode == Input.Keys.R) {
+                        hud.toggleAutoplayFromKeyboard();
+                        return true;
+                    }
+
+                    // E: Toggle speed, but never unpause the game.
+                    if (keycode == Input.Keys.E) {
+                        if (hud.getSpeedMultiplier() > 0f) {
+                            hud.toggleSpeedFromKeyboard();
+                        }
+                        return true;
+                    }
+
+                    // Tower sidebar shortcuts.
+                    // Only work when a placed tower is selected and gameplay
+                    // is not currently in tower placement/movement mode.
+                    if (selectedTower != null && state instanceof PlayingState) {
+
+                        if (keycode == Input.Keys.A
+                            || keycode == Input.Keys.D
+                            || keycode == Input.Keys.W
+                            || keycode == Input.Keys.S
+                            || keycode == Input.Keys.Q) {
+
+                            return hud.handleTowerSidebarShortcut(keycode);
+                        }
+                    }
+                }
+
+                // Number keys: Select towers.
                 if (keycode == Input.Keys.NUM_1) {
                     onTowerButton(BuyTowerCommand.Kind.CANNON);
                     return true;
@@ -221,6 +257,7 @@ public class EtherealTDGame extends ApplicationAdapter {
                     return true;
                 }
 
+                // Enemy spawning shortcuts.
                 int[] spawnKeys = {
                     Input.Keys.Y,
                     Input.Keys.U,
@@ -229,6 +266,7 @@ public class EtherealTDGame extends ApplicationAdapter {
                     Input.Keys.P,
                     Input.Keys.L
                 };
+
                 EnemyFactory.Type[] spawnTypes = {
                     EnemyFactory.Type.BLAST_CRAWLER,
                     EnemyFactory.Type.ALPECA,
@@ -240,15 +278,25 @@ public class EtherealTDGame extends ApplicationAdapter {
 
                 for (int i = 0; i < spawnKeys.length; i++) {
                     if (keycode == spawnKeys[i]) {
-                        new SpawnEnemyCommand(enemyPool, enemies, spawnTypes[i]).execute();
-                        events.publish(new GameEvent(GameEvent.Type.ENEMY_SPAWNED));
+                        new SpawnEnemyCommand(
+                            enemyPool,
+                            enemies,
+                            spawnTypes[i]
+                        ).execute();
+
+                        events.publish(
+                            new GameEvent(GameEvent.Type.ENEMY_SPAWNED)
+                        );
+
                         return true;
                     }
                 }
 
+                // SPACE: Start wave / pause.
                 if (keycode == Input.Keys.SPACE) {
                     if (!gameOver && waveManager.canStartNextWave(enemies)) {
                         startNextWave();
+                        hud.bopPlayButtonFromKeyboard();
                     } else {
                         hud.togglePauseFromKeyboard();
                     }
@@ -258,6 +306,7 @@ public class EtherealTDGame extends ApplicationAdapter {
 
                 return false;
             }
+
 
             @Override
             public boolean touchDown(
@@ -387,7 +436,26 @@ public class EtherealTDGame extends ApplicationAdapter {
                 }
 
                 @Override public void onUpgrade(Tower tower, String element) {
-                    // Upgrade controls are available; upgrade economy is not implemented in Gerald yet.
+                    if (tower == null || tower.hasUpgrade() || element == null) return;
+                    int cost;
+                    String type = tower.getDisplayName();
+                    switch (type) {
+                        case "Cannon":
+                            cost = "fire".equals(element) ? 500 : ("ether".equals(element) ? 400 : 300);
+                            break;
+                        case "Mortar":
+                            cost = "fire".equals(element) ? 700 : ("ether".equals(element) ? 900 : 500);
+                            break;
+                        default:
+                            cost = "fire".equals(element) || "ice".equals(element)
+                                || "electric".equals(element) || "ether".equals(element) ? 500 : 0;
+                            if ("Cannon Rotor".equals(type) && "ether".equals(element)) cost = 1000;
+                    }
+                    if (denny < cost) return;
+                    denny -= cost;
+                    tower.setUpgrade(element, cost);
+                    hud.onDennyChanged(denny);
+                    hud.showTowerSidebar(tower);
                 }
 
                 @Override public void onPriorityChanged(Tower tower) { }
@@ -999,6 +1067,8 @@ public class EtherealTDGame extends ApplicationAdapter {
         if (map2Overlay != null) {
             map2Overlay.dispose();
         }
+
+        if (towerFactory != null) towerFactory.dispose();
 
         cannonTexture.dispose();
         cannonRotorTexture.dispose();

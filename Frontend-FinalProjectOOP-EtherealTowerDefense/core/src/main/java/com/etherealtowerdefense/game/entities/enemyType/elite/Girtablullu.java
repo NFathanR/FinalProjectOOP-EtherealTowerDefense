@@ -48,6 +48,8 @@ public class Girtablullu extends Enemy {
     public float damage(float amount) {
         if (!active || amount <= 0f) return 0f;
 
+        // This enemy overrides Enemy.damage(), so apply the stun vulnerability here too.
+        amount *= getStunDamageMultiplier();
         hitFlashTimer = 0.12f;
         shakeTimer = 0.18f;
 

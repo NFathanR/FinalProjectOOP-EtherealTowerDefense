@@ -23,7 +23,7 @@ public class BottomBarUI extends Actor implements Disposable {
     private static final float BAR_HEIGHT = 187f;
     private static final float WAVE_X = 58f;
     private static final float WAVE_Y = 25f;
-    private static final float PLAY_X = 1325f;
+    private static final float PLAY_X = 1328f;
     private static final float PLAY_Y = 60f;
     private static final float AUTOPLAY_X = 1278f;
     private static final float SPEED_X = 1518f;
@@ -79,15 +79,13 @@ public class BottomBarUI extends Actor implements Disposable {
                 // Check the small controls first because their visual edges overlap the play button.
                 // Autoplay
                 if (inside(x, y, AUTOPLAY_X, SMALL_BUTTON_Y, SMALL_BUTTON_SIZE)) {
-                    setAutoplay(!autoplay);
-                    autoplayBopTime = BOP_DURATION;
+                    toggleAutoplayFromKeyboard();
                     return true;
                 }
 
                 // Speed
                 if (inside(x, y, SPEED_X, SMALL_BUTTON_Y, SMALL_BUTTON_SIZE)) {
-                    cycleSpeed();
-                    speedBopTime = BOP_DURATION;
+                    toggleSpeedFromKeyboard();
                     return true;
                 }
 
@@ -125,6 +123,19 @@ public class BottomBarUI extends Actor implements Disposable {
 
     public void setAutoplay(boolean enabled) { autoplay = enabled; }
 
+    public void toggleAutoplayFromKeyboard() {
+        setAutoplay(!autoplay);
+        autoplayBopTime = BOP_DURATION;
+    }
+
+    public void toggleSpeedFromKeyboard() {
+        // E must not unpause the game or change speed while paused.
+        if (speedState == 0) return;
+
+        cycleSpeed();
+        speedBopTime = BOP_DURATION;
+    }
+
     public void togglePauseFromKeyboard() {
         if (speedState == 0) {
             speedState = lastNonPaused;
@@ -132,7 +143,13 @@ public class BottomBarUI extends Actor implements Disposable {
             lastNonPaused = speedState;
             speedState = 0;
         }
+
+        speedBopTime = BOP_DURATION;
         notifySpeedChanged();
+    }
+
+    public void bopPlayButtonFromKeyboard() {
+        playBopTime = BOP_DURATION;
     }
 
     public void resetControls() {

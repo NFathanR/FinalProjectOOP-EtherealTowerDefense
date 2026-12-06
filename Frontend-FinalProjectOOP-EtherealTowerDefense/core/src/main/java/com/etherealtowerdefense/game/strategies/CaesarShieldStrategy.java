@@ -17,13 +17,16 @@ public class CaesarShieldStrategy implements AttackStrategy {
 
     private final SplashIndicatorManager splashIndicators;
     private final float fireInterval;
-    private final float damage;
+    private float damage;
     private final float splashRadius;
     private final float windupDuration;
     private final float windupAngle;
     private final float spinDuration;
     private final float totalSpinDegrees;
-    private final float knockbackStrength;
+    private float knockbackStrength;
+    private String element = "physical";
+    private int swingCount;
+    private int electricTick = -1;
 
     private final float normalScale = 1f;
     private final float maxScale = 1.25f;
@@ -149,7 +152,15 @@ public class CaesarShieldStrategy implements AttackStrategy {
                 );
             }
 
-            if (progress <= 0.2f) {
+            if ("electric".equals(element)) {
+                int tick = progress < .2f ? 0 : progress < .5f ? 1 : progress < .8f ? 2 : -1;
+                if (tick >= 0 && tick != electricTick) {
+                    electricTick = tick;
+                    hitThisAttack.clear();
+                    damageNearbyEnemies(tower, enemies);
+                }
+            } else if (progress <= 0.2f && electricTick < 0) {
+                electricTick = 0;
                 damageNearbyEnemies(tower, enemies);
             }
 
@@ -164,6 +175,9 @@ public class CaesarShieldStrategy implements AttackStrategy {
 
     private void beginAttack(Tower tower, Enemy selectedTarget) {
         target = selectedTarget;
+        swingCount++;
+        electricTick = -1;
+        hitThisAttack.clear();
         spinDirection = determineSpinDirection(tower, target);
         windupStartRotation = tower.getRotation();
         phaseElapsed = 0f;
@@ -217,6 +231,9 @@ public class CaesarShieldStrategy implements AttackStrategy {
             float dealt = enemy.damage(damage);
             tower.addLifetimeDamage(dealt);
             hitThisAttack.add(enemy);
+            if ("fire".equals(element)) enemy.applyBurn(3f, 8f);
+            if ("ice".equals(element)) enemy.applySlow(3f);
+            if ("ether".equals(element) && swingCount % 3 == 0) enemy.applyStun(3f);
 
             if (!enemy.isBoss()) {
                 knockbackDirection
@@ -259,6 +276,14 @@ public class CaesarShieldStrategy implements AttackStrategy {
         return best;
     }
 
+    public void upgrade(String element) {
+        this.element = element;
+        if ("electric".equals(element)) {
+            damage *= .5f;
+            knockbackStrength *= .5f;
+        }
+    }
+
     @Override
     public void fire(Tower tower, Enemy target) {
         // Caesar Shield starts its attack from update().
@@ -266,6 +291,8 @@ public class CaesarShieldStrategy implements AttackStrategy {
 
     @Override
     public Float getDamage() { return damage; }
+    @Override
+    public Float getDps() { return damage * ("electric".equals(element) ? 3f : 1f) / fireInterval; }
 
     @Override
     public float getFireInterval() {

@@ -6,6 +6,8 @@ import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
 import com.etherealtowerdefense.game.strategies.AttackStrategy;
 import java.util.List;
+import java.util.Map;
+import java.util.HashMap;
 import java.util.ArrayList;
 import java.util.function.Supplier;
 import com.badlogic.gdx.graphics.Color;
@@ -14,10 +16,14 @@ public class Tower {
     public enum TargetPriority { FIRST, LAST, CLOSE, STRONG }
     private final Vector2 position = new Vector2();
     private final Texture texture;
+    private Texture currentTexture;
+    private final Map<String, Texture> elementTextures = new HashMap<>();
     private final float originX, originY, drawSize, range;
     private float rotation;
     // Original purchase price; retained when the tower is moved.
     private int purchaseCost;
+    private int upgradeCost;
+    private String upgradedElement = "physical";
     private float visualScale = 1f;
     private float turnSpeed = 360f; // in degrees per second yall
     private static final float AIM_TOLERANCE_DEGREES = 2f;
@@ -50,6 +56,7 @@ public class Tower {
     public Tower(Texture texture, float originX, float originY, float drawSize,
                  float range, AttackStrategy strategy) {
         this.texture = texture;
+        this.currentTexture = texture;
         this.originX = originX;
         this.originY = originY;
         this.drawSize = drawSize;
@@ -69,7 +76,44 @@ public class Tower {
     }
 
     public int getSellRefund() {
-        return purchaseCost * 75 / 100;
+        return (purchaseCost + upgradeCost) * 75 / 100;
+    }
+    public boolean hasUpgrade() { return !"physical".equals(upgradedElement); }
+    public void setElementTexture(String element, Texture elementTexture) {
+        if (element != null && elementTexture != null) {
+            elementTextures.put(element.toLowerCase(), elementTexture);
+        }
+    }
+    public String getUpgradedElement() { return upgradedElement; }
+    public int getUpgradeCost() { return upgradeCost; }
+    public boolean canUpgrade(String element) { return !hasUpgrade(); }
+    public void setUpgrade(String element, int cost) {
+        upgradedElement = element == null ? "physical" : element.toLowerCase();
+        upgradeCost = Math.max(0, cost);
+        strategy.upgrade(upgradedElement);
+        currentTexture = elementTextures.getOrDefault(upgradedElement, texture);
+        displayElementName();
+    }
+    private void displayElementName() {
+        if (!hasUpgrade()) elementName = "Physical";
+        else elementName = upgradedElement.substring(0,1).toUpperCase() + upgradedElement.substring(1);
+    }
+    public void applyElementEffect(Enemy enemy) {
+        if (enemy == null || !hasUpgrade()) return;
+        switch (upgradedElement) {
+            case "fire":
+                enemy.applyBurn(getDisplayName().equals("Caesar Shield") ? 3f : 7f, 8f);
+                break;
+            case "ice":
+                enemy.applySlow(getDisplayName().equals("Caesar Shield") ? 3f : 7f);
+                break;
+            case "ether":
+                if (getDisplayName().equals("Cannon Rotor")) enemy.applyStun(.3f);
+                else if (getDisplayName().equals("Caesar Shield")) {
+                    // Every third swing is handled by the Caesar strategy.
+                } else if (getDisplayName().equals("Mortar")) enemy.applyStun(3f);
+                break;
+        }
     }
 
     public void addLifetimeDamage(float damage) {
@@ -176,9 +220,10 @@ public class Tower {
     public Float getAttackDamage() { return strategy.getDamage(); }
     public Float getAttackSpeed() { return strategy.getFireInterval(); }
     public Float getDps() {
-        Float damage = strategy.getDamage();
-        float interval = strategy.getFireInterval();
-        return damage == null || interval <= 0f ? null : damage / interval;
+        Float dps = strategy.getDps();
+        if (dps == null) return null;
+        if ("Mortar".equals(displayName) && "electric".equals(upgradedElement)) return dps * 3f;
+        return dps;
     }
 
     public void draw(SpriteBatch batch) {
@@ -199,7 +244,7 @@ public class Tower {
         }
 
         batch.draw(
-            texture,
+            currentTexture,
             position.x + recoilX - ox,
             position.y + recoilY - oy,
             ox,
@@ -218,7 +263,7 @@ public class Tower {
         );
         if (selected) {
             batch.setColor(1f, 1f, 1f, getSelectionFlashAlpha());
-            batch.draw(texture,
+            batch.draw(currentTexture,
                 position.x + recoilX - ox, position.y + recoilY - oy,
                 ox, oy, animatedSize, animatedSize, 1f, 1f, rotation,
                 0, 0, 500, 500, false, false);
@@ -281,7 +326,7 @@ public class Tower {
     public String getDisplayName() { return displayName; }
     public String getElementName() { return elementName; }
     public String getUniqueText() { return uniqueText; }
-    public Texture getTexture() { return texture; }
+    public Texture getTexture() { return currentTexture; }
     public Vector2 getPosition() { return position; }
     public float getRange() { return range; }
     public AttackStrategy getStrategy() { return strategy; }
