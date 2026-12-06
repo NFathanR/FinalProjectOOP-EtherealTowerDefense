@@ -78,6 +78,9 @@ public class Tower {
     public int getSellRefund() {
         return (purchaseCost + upgradeCost) * 75 / 100;
     }
+    public int getRelocationCost() {
+        return (purchaseCost + upgradeCost) / 2;
+    }
     public int getUpgradeCost(String element) {
         if ("Cannon".equals(displayName)) {
             return "fire".equals(element) ? 500 : "ether".equals(element) ? 400 : 300;

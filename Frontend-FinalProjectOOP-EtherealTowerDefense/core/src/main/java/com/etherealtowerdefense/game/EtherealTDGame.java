@@ -36,6 +36,7 @@ import com.etherealtowerdefense.game.network.BackendApiClient;
 import com.etherealtowerdefense.game.network.SessionManager;
 import com.etherealtowerdefense.game.ui.AuthOverlay;
 import com.etherealtowerdefense.game.ui.DebugWindow;
+import com.etherealtowerdefense.game.ui.PauseMenuOverlay;
 import com.etherealtowerdefense.game.entities.enemyType.elite.Girtablullu;
 import com.etherealtowerdefense.game.entities.enemyType.elite.FreddyFazbear;
 import com.badlogic.gdx.utils.TimeUtils;
@@ -60,13 +61,13 @@ public class EtherealTDGame extends ApplicationAdapter {
     private Texture map1Overlay;
     private Texture map2Overlay;
     private int currentMapId = 2;
-    // Tinggi area Tower Rack di bawah map (sen)
+    // Height of the Tower Rack area below the map.
     private static final int RACK_HEIGHT = 180;
     private static final float WORLD_WIDTH = 1600f;
     private static final float WORLD_HEIGHT = 900f;
     private Viewport worldViewport;
     private OrthographicCamera worldCamera;
-    // Font untuk label placeholder tower rack (sen)
+    // Font for Tower Rack placeholder labels.
     private BitmapFont rackFont;
 
     private Texture cannonTexture;
@@ -102,6 +103,7 @@ public class EtherealTDGame extends ApplicationAdapter {
     private Tower previewTower;
     private Tower selectedTower;
     private Tower movingTower;
+    private int movingTowerCost;
     private final Vector2 movingOriginalPosition = new Vector2();
     private boolean previewEnemy; // this should be unused tbh
     private final Vector2 mouseWorld = new Vector2();
@@ -111,6 +113,8 @@ public class EtherealTDGame extends ApplicationAdapter {
 
     // menu
     private MainMenu menu;
+    private PauseMenuOverlay pauseMenu;
+    private GameState pausedGameplayState;
     private boolean inMenu = true;
     private InputAdapter gameInput;
 
@@ -239,7 +243,17 @@ public class EtherealTDGame extends ApplicationAdapter {
 
                 // ESC: Cancel tower placement / movement.
                 if (keycode == Input.Keys.ESCAPE) {
-                    cancelPlacement();
+                    if (debugWindow != null && debugWindow.isOpen()) {
+                        debugWindow.close();
+                        debugSequenceIndex = 0;
+                        lastDebugSequenceKeyTime = -1L;
+                        return true;
+                    }
+                    if (!inMenu && !gameOver && !authOverlayVisible) {
+                        openPauseMenu();
+                    } else {
+                        cancelPlacement();
+                    }
                     return true;
                 }
 
@@ -388,6 +402,7 @@ public class EtherealTDGame extends ApplicationAdapter {
                         if (movingTower != null) {
                             movingTower.place(mouseWorld.x, mouseWorld.y);
                             movingTower = null;
+                            movingTowerCost = 0;
                         } else {
                             int cost = previewTower.getPurchaseCost();
 
@@ -452,6 +467,14 @@ public class EtherealTDGame extends ApplicationAdapter {
             new TowerSidebar.ActionsListener() {
                 @Override public void onMove(Tower tower) {
                     if (tower == null || !towers.contains(tower)) return;
+                    int moveCost = waveManager.isWaveActive() ? tower.getRelocationCost() : 0;
+                    if (denny < moveCost) {
+                        Gdx.app.log("TowerSidebar", "Not enough Denny to move this tower.");
+                        return;
+                    }
+                    movingTowerCost = moveCost;
+                    denny -= moveCost;
+                    hud.onDennyChanged(denny);
                     movingTower = tower;
                     movingOriginalPosition.set(tower.getPosition());
                     previewTower = tower;
@@ -459,6 +482,10 @@ public class EtherealTDGame extends ApplicationAdapter {
                     tower.setSelected(false);
                     hud.clearSelection();
                     setState(new PlacementState(tower));
+                }
+
+                @Override public int getMoveCost(Tower tower) {
+                    return tower != null && waveManager.isWaveActive() ? tower.getRelocationCost() : 0;
                 }
 
                 @Override public void onSell(Tower tower) {
@@ -563,12 +590,26 @@ public class EtherealTDGame extends ApplicationAdapter {
             }
 
             @Override public void onError(com.etherealtowerdefense.game.network.ApiException error) {
-                callback.onLoaded(java.util.Collections.emptyList(), "Server tidak terjangkau");
+                callback.onLoaded(java.util.Collections.emptyList(), "Server is unreachable.");
             }
         }));
+        pauseMenu = new PauseMenuOverlay(new PauseMenuOverlay.Actions() {
+            @Override public void onResume() {
+                resumeFromPauseMenu();
+            }
+
+            @Override public void onMainMenu() {
+                pauseMenu.close();
+                returnToMainMenu();
+            }
+
+            @Override public void onQuit() {
+                Gdx.app.exit();
+            }
+        });
         Gdx.input.setInputProcessor(menu.getInputProcessor());
 
-        //inisialisasi sistem + main kan musiknya SEN
+        // Initialize the systems and start the music.
         musicManager = new MusicManager();
         musicManager.playMainMenuMusic();
     }
@@ -618,6 +659,7 @@ public class EtherealTDGame extends ApplicationAdapter {
         selectedTower = null;
         previewTower = null;
         movingTower = null;
+        movingTowerCost = 0;
         placingKind = null;
         baseHp = MAX_BASE_HP;
         denny = 1000;
@@ -714,12 +756,17 @@ public class EtherealTDGame extends ApplicationAdapter {
     }
 
     private void cancelPlacement() {
-        if (movingTower != null) movingTower.place(movingOriginalPosition.x, movingOriginalPosition.y);
+        if (movingTower != null) {
+            movingTower.place(movingOriginalPosition.x, movingOriginalPosition.y);
+            denny += movingTowerCost;
+            if (movingTowerCost > 0) hud.onDennyChanged(denny);
+        }
         if (selectedTower != null) selectedTower.setSelected(false);
         selectedTower = null;
         previewTower = null;
         previewEnemy = false;
         movingTower = null;
+        movingTowerCost = 0;
         hud.clearSelection();
         placingKind = null;
 
@@ -766,6 +813,7 @@ public class EtherealTDGame extends ApplicationAdapter {
         selectedTower = null;
         previewTower = null;
         movingTower = null;
+        movingTowerCost = 0;
         placingKind = null;
         baseHp = MAX_BASE_HP;
         denny = 1000;
@@ -783,6 +831,11 @@ public class EtherealTDGame extends ApplicationAdapter {
     }
 
     private void returnToMainMenu() {
+        if (pauseMenu != null) pauseMenu.close();
+        if (state instanceof PausedState) {
+            setState(pausedGameplayState == null ? new PlayingState() : pausedGameplayState);
+        }
+        pausedGameplayState = null;
         debugWindow.close();
         if (gameOverScreen != null) {
             gameOverScreen.dispose();
@@ -794,6 +847,27 @@ public class EtherealTDGame extends ApplicationAdapter {
         menu.requestLeaderboardRefresh();
         musicManager.playMainMenuMusic();
         Gdx.input.setInputProcessor(menu.getInputProcessor());
+    }
+
+    private void openPauseMenu() {
+        if (pauseMenu == null || pauseMenu.isOpen() || inMenu || gameOver || authOverlayVisible) return;
+        if (state instanceof PlacementState) cancelPlacement();
+        pausedGameplayState = state;
+        setState(new PausedState());
+        pauseMenu.open();
+        Gdx.input.setInputProcessor(pauseMenu);
+    }
+
+    private void resumeFromPauseMenu() {
+        if (pauseMenu == null || !pauseMenu.isOpen()) return;
+        pauseMenu.close();
+        setState(pausedGameplayState == null ? new PlayingState() : pausedGameplayState);
+        pausedGameplayState = null;
+        Gdx.input.setInputProcessor(new InputMultiplexer(
+            debugWindow.getStage(),
+            hud.getStage(),
+            gameInput
+        ));
     }
 
     private void rewardKill(Enemy e) {
@@ -809,10 +883,10 @@ public class EtherealTDGame extends ApplicationAdapter {
     }
 
     private void updateMouse(int sx, int sy) {
-        //ubah koordinat layar ke world (sen)
+        // Convert screen coordinates to world coordinates.
         Vector3 world = new Vector3(sx, sy, 0f);
         worldViewport.unproject(world);
-        mouseWorld.set(world.x, world.y); //menyimpan posisi mouse dalam koordinat gane SEN
+        mouseWorld.set(world.x, world.y); // Store the mouse position in game-world coordinates.
         updatePlacementValidity();
     }
 
@@ -854,14 +928,16 @@ public class EtherealTDGame extends ApplicationAdapter {
             return;
         }
 
-        // Menampilkan layar pemilihan map -SEN
+        // Display the map selection screen.
         float frameDelta = Math.min(Gdx.graphics.getDeltaTime(), 0.033f);
         float delta = frameDelta * hud.getSpeedMultiplier();
 
         // Music and HUD remain responsive even while gameplay is paused.
         musicManager.update(frameDelta);
 
-        bossExplosionTimer = Math.max(0f, bossExplosionTimer - delta);
+        if (!(state instanceof PausedState)) {
+            bossExplosionTimer = Math.max(0f, bossExplosionTimer - delta);
+        }
 
         ScreenUtils.clear(0.12f, 0.17f, 0.14f, 1);
 
@@ -874,7 +950,7 @@ public class EtherealTDGame extends ApplicationAdapter {
 
             if (!gameOver) waveManager.update(delta, enemies, enemyPool);
 
-            // ngambil kondisi wave saat ini, detect kaetika wave kelar, save next frame SEN
+            // Check the current wave state and detect when it ends before saving it for the next frame.
             boolean waveActive = waveManager.isWaveActive();
 
             if (wasWaveActive && !waveActive) {
@@ -921,13 +997,13 @@ public class EtherealTDGame extends ApplicationAdapter {
         batch.begin();
 
 
-        // Menampilkan placeholder HP dan Money (sen)
+        // Display placeholder HP and money.
         //rackFont.setColor(Color.WHITE);
 
         //rackFont.draw(batch, "Base HP: 100", 25, GameMap.WORLD_HEIGHT - 18);
         //rackFont.draw(batch, "Money: $ 1000", 25, GameMap.WORLD_HEIGHT - 53);
 
-        // Menampilkan placeholder Wave di pojok kanan atas (sen)
+        // Display the wave placeholder in the upper-right corner.
 
         // Tower selection labels are rendered by the HUD buttons.
 
@@ -1008,6 +1084,7 @@ public class EtherealTDGame extends ApplicationAdapter {
             authOverlay.getStage().act(frameDelta);
             authOverlay.getStage().draw();
         }
+        if (pauseMenu != null && pauseMenu.isOpen()) pauseMenu.render(frameDelta);
     }
 
     private void removeInactiveEnemies() {
@@ -1261,6 +1338,7 @@ public class EtherealTDGame extends ApplicationAdapter {
         if (menu != null) menu.resize(width, height);
         if (authOverlay != null) authOverlay.getStage().getViewport().update(width, height, true);
         if (gameOverScreen != null) gameOverScreen.resize(width, height);
+        if (pauseMenu != null) pauseMenu.resize(width, height);
     }
 
     @Override
@@ -1275,6 +1353,7 @@ public class EtherealTDGame extends ApplicationAdapter {
         hud.dispose();
         if (debugWindow != null) debugWindow.dispose();
         if (gameOverScreen != null) gameOverScreen.dispose();
+        if (pauseMenu != null) pauseMenu.dispose();
 
         batch.dispose();
         shapes.dispose();
