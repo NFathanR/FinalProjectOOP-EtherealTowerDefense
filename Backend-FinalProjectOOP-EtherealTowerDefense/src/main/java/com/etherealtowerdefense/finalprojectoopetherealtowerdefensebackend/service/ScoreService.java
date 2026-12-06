@@ -36,8 +36,9 @@ public class ScoreService {
         if (best == null) {
             best = scores.save(new HighScore(user, submission.score(), submission.wave()));
             newBest = true;
-        } else if (submission.score() > best.getScore()) {
-            best.update(submission.score(), submission.wave());   // tersimpan otomatis saat transaksi selesai
+        } else if (submission.wave() > best.getWave()
+                || (submission.wave() == best.getWave() && submission.score() > best.getScore())) {
+            best.update(submission.score(), submission.wave());
             newBest = true;
         } else {
             newBest = false;
@@ -48,26 +49,26 @@ public class ScoreService {
     @Transactional(readOnly = true)
     public Dto.ScoreResult mine(GameUser user) {
         HighScore best = scores.findByUser(user)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Belum ada skor untuk akun ini"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Belum ada skor untuk akun ini"));
         return new Dto.ScoreResult(false, best.getScore(), best.getWave(), rankOf(best));
     }
 
     @Transactional(readOnly = true)
     public List<Dto.LeaderboardEntry> leaderboard(int limit) {
         int safeLimit = Math.max(1, Math.min(limit, MAX_LIMIT));
-        List<HighScore> top = scores.findAllByOrderByScoreDescAchievedAtAsc(PageRequest.of(0, safeLimit));
+        List<HighScore> top = scores.findAllByOrderByWaveDescAchievedAtAsc(PageRequest.of(0, safeLimit));
         List<Dto.LeaderboardEntry> result = new ArrayList<>();
         for (int i = 0; i < top.size(); i++) {
             HighScore h = top.get(i);
             result.add(new Dto.LeaderboardEntry(
-                i + 1L, h.getUser().getUsername(), h.getScore(), h.getWave(), h.getAchievedAt()));
+                    i + 1L, h.getUser().getUsername(), h.getScore(), h.getWave(), h.getAchievedAt()));
         }
         return result;
     }
 
     private long rankOf(HighScore h) {
-        return 1 + scores.countByScoreGreaterThan(h.getScore())
-            + scores.countByScoreAndAchievedAtBefore(h.getScore(), h.getAchievedAt());
+        return 1 + scores.countByWaveGreaterThan(h.getWave())
+                + scores.countByWaveAndAchievedAtBefore(h.getWave(), h.getAchievedAt());
     }
 
     private static ResponseStatusException bad(String message) {

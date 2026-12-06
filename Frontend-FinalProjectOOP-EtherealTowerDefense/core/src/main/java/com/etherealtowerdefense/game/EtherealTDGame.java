@@ -32,6 +32,9 @@ import com.etherealtowerdefense.game.ui.GameHUD;
 import com.etherealtowerdefense.game.ui.TowerSidebar;
 import com.etherealtowerdefense.game.ui.MainMenu;
 import com.etherealtowerdefense.game.ui.GameOverScreen;
+import com.etherealtowerdefense.game.network.BackendApiClient;
+import com.etherealtowerdefense.game.network.SessionManager;
+import com.etherealtowerdefense.game.ui.AuthOverlay;
 import com.etherealtowerdefense.game.entities.enemyType.elite.Girtablullu;
 import com.etherealtowerdefense.game.entities.enemyType.elite.FreddyFazbear;
 
@@ -124,6 +127,12 @@ public class EtherealTDGame extends ApplicationAdapter {
     //sfx
     private SoundManager soundManager;
 
+    private BackendApiClient backendApi;
+    private AuthOverlay authOverlay;
+    private boolean authOverlayVisible;
+    private boolean pendingMapSelectionAfterAuth;
+    private boolean startedFromNewGame;
+
     @Override
     public void create() {
 
@@ -164,6 +173,9 @@ public class EtherealTDGame extends ApplicationAdapter {
         girtablulluTexture = new Texture("enemies/Girtablullu-StagnantAberrant.png");
 
         soundManager = new SoundManager(); //sfx
+
+        backendApi = new BackendApiClient();
+        authOverlay = new AuthOverlay(backendApi);
 
         splashIndicators = new SplashIndicatorManager();
         projectilePool = new ProjectilePool(splashIndicators, soundManager);
@@ -417,6 +429,38 @@ public class EtherealTDGame extends ApplicationAdapter {
             hud.resize(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
             Gdx.input.setInputProcessor(new InputMultiplexer(hud.getStage(), gameInput));
         });
+        menu.setMenuListener(new MainMenu.MenuListener() {
+            @Override public void onNewGame() {
+                startedFromNewGame = true;
+                menu.beginMapSelection();
+            }
+
+            @Override public void onContinue() {
+                startedFromNewGame = false;
+                if (!backendApi.ping()) {
+                    showServerError();
+                    return;
+                }
+                showAuth(AuthOverlay.Mode.LOGIN, true, () -> menu.beginMapSelection());
+            }
+
+            @Override public void onRegister() {
+                openMenuAuth(AuthOverlay.Mode.REGISTER);
+            }
+
+            @Override public void onLogin() {
+                openMenuAuth(AuthOverlay.Mode.LOGIN);
+            }
+        });
+        menu.setLeaderboardDataSource((callback) -> backendApi.fetchLeaderboard(8, new BackendApiClient.ResultHandler<>() {
+            @Override public void onSuccess(java.util.List<BackendApiClient.LeaderboardRow> value) {
+                callback.onLoaded(value, null);
+            }
+
+            @Override public void onError(com.etherealtowerdefense.game.network.ApiException error) {
+                callback.onLoaded(java.util.Collections.emptyList(), "Server tidak terjangkau");
+            }
+        }));
         Gdx.input.setInputProcessor(menu.getInputProcessor());
 
         //inisialisasi sistem + main kan musiknya SEN
@@ -566,8 +610,9 @@ public class EtherealTDGame extends ApplicationAdapter {
         if (selectedTower != null) selectedTower.setSelected(false);
         selectedTower = null;
         hud.clearSelection();
+        submitHighscoreToBackend();
         gameOverScreen = new GameOverScreen(
-            this::restartCurrentGame,
+            this::onGameOverRestart,
             this::returnToMainMenu
         );
         Gdx.input.setInputProcessor(gameOverScreen.getStage());
@@ -608,6 +653,7 @@ public class EtherealTDGame extends ApplicationAdapter {
         gameOver = false;
         inMenu = true;
         menu.resetToMainMenu();
+        menu.requestLeaderboardRefresh();
         musicManager.playMainMenuMusic();
         Gdx.input.setInputProcessor(menu.getInputProcessor());
     }
@@ -663,6 +709,10 @@ public class EtherealTDGame extends ApplicationAdapter {
 
         if (inMenu) {
             menu.render(Gdx.graphics.getDeltaTime());
+            if (authOverlayVisible && authOverlay != null) {
+                authOverlay.getStage().act(Gdx.graphics.getDeltaTime());
+                authOverlay.getStage().draw();
+            }
             return;
         }
 
@@ -814,6 +864,10 @@ public class EtherealTDGame extends ApplicationAdapter {
         hud.updateBossHealthBars(enemies, basePosition);
         hud.render(frameDelta);
         if (gameOver && gameOverScreen != null) gameOverScreen.render(delta);
+        if (authOverlayVisible && authOverlay != null) {
+            authOverlay.getStage().act(frameDelta);
+            authOverlay.getStage().draw();
+        }
     }
 
     private void removeInactiveEnemies() {
@@ -978,6 +1032,80 @@ public class EtherealTDGame extends ApplicationAdapter {
 
     // window stuff
 
+
+    private void showAuth(AuthOverlay.Mode mode, boolean allowCancel, Runnable onSuccess) {
+        authOverlay.setMode(mode);
+        authOverlay.setCallbacks(() -> {
+            hideAuthOverlay();
+            if (onSuccess != null) onSuccess.run();
+        }, allowCancel ? this::hideAuthOverlay : null);
+        authOverlay.show();
+        authOverlayVisible = true;
+        if (gameOver && gameOverScreen != null) {
+            Gdx.input.setInputProcessor(new InputMultiplexer(authOverlay.getStage(), gameOverScreen.getStage()));
+        } else if (inMenu) {
+            Gdx.input.setInputProcessor(new InputMultiplexer(authOverlay.getStage(), menu.getInputProcessor()));
+        } else {
+            Gdx.input.setInputProcessor(authOverlay.getStage());
+        }
+    }
+
+    private void hideAuthOverlay() {
+        authOverlayVisible = false;
+        if (gameOver && gameOverScreen != null) {
+            Gdx.input.setInputProcessor(gameOverScreen.getStage());
+        } else if (inMenu) {
+            menu.setLeaderboardVisible(true);
+            menu.requestLeaderboardRefresh();
+            Gdx.input.setInputProcessor(menu.getInputProcessor());
+        } else if (hud != null) {
+            Gdx.input.setInputProcessor(new InputMultiplexer(hud.getStage(), gameInput));
+        }
+    }
+
+    private void openMenuAuth(AuthOverlay.Mode mode) {
+        Runnable onLoggedIn = () -> {
+            menu.setLeaderboardVisible(true);
+            menu.requestLeaderboardRefresh();
+        };
+        if (!backendApi.ping()) {
+            showAuth(mode, true, onLoggedIn);
+            authOverlay.setStatusMessage("Server failed to respond, continue in offline mode.");
+            return;
+        }
+        showAuth(mode, true, onLoggedIn);
+    }
+
+    private void showServerError() {
+        showAuth(AuthOverlay.Mode.LOGIN, true, () -> menu.beginMapSelection());
+        authOverlay.setStatusMessage("Server failed to respond.");
+    }
+
+    private void onGameOverRestart() {
+        if (!SessionManager.get().isLoggedIn()) {
+            if (!backendApi.ping()) {
+            }
+            showAuth(AuthOverlay.Mode.REGISTER, true, this::restartCurrentGame);
+            return;
+        }
+        restartCurrentGame();
+    }
+
+    private void submitHighscoreToBackend() {
+        if (!SessionManager.get().isLoggedIn()) return;
+        int wave = waveManager.getWave();
+        int score = wave;
+        backendApi.submitScore(SessionManager.get().getToken(), score, wave, new BackendApiClient.ResultHandler<>() {
+            @Override public void onSuccess(BackendApiClient.ScorePayload value) {
+                SessionManager.get().updatePersonalBest(value.bestScore(), value.bestWave(), value.rank());
+            }
+
+            @Override public void onError(com.etherealtowerdefense.game.network.ApiException error) {
+                Gdx.app.log("Backend", "Failed to connect to server: " + error.getMessage());
+            }
+        });
+    }
+
     @Override
     public void resize(int width, int height) {
         if (width <= 0 || height <= 0) return;
@@ -990,12 +1118,14 @@ public class EtherealTDGame extends ApplicationAdapter {
         }
         if (hud != null) hud.resize(width, height);
         if (menu != null) menu.resize(width, height);
+        if (authOverlay != null) authOverlay.getStage().getViewport().update(width, height, true);
         if (gameOverScreen != null) gameOverScreen.resize(width, height);
     }
 
     @Override
     public void dispose() {
 
+        if (authOverlay != null) authOverlay.dispose();
         menu.dispose();
         hud.dispose();
         if (gameOverScreen != null) gameOverScreen.dispose();

@@ -7,10 +7,6 @@ import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.util.Base64;
 
-/**
- * Hash password dengan PBKDF2 (bawaan JDK, tanpa library tambahan) + salt acak per akun.
- * Format tersimpan: "salt:hash" dalam Base64.
- */
 public final class PasswordHasher {
 
     private static final int ITERATIONS = 120_000;
@@ -34,7 +30,7 @@ public final class PasswordHasher {
         byte[] salt = Base64.getDecoder().decode(parts[0]);
         byte[] expected = Base64.getDecoder().decode(parts[1]);
         byte[] actual = pbkdf2(password.toCharArray(), salt);
-        return MessageDigest.isEqual(expected, actual);   // perbandingan waktu-konstan
+        return MessageDigest.isEqual(expected, actual);
     }
 
     private static byte[] pbkdf2(char[] password, byte[] salt) {
