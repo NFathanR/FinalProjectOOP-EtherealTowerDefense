@@ -24,6 +24,9 @@ public class Enemy {
     protected int dennyReward = 1;
     private float initialSpeed;
     private float initialMaxHealth;
+    private float burnTimer, burnTickTimer, burnDamage;
+    private float slowTimer, stunTimer;
+    private float originalSpeed;
 
     protected float hitFlashTimer;
     protected float shakeTimer;
@@ -68,6 +71,7 @@ public class Enemy {
             lastMovementDirection.set(path.get(1)).sub(path.get(0)).nor();
         }
         this.hitFlashTimer = 0f;
+        burnTimer = burnTickTimer = burnDamage = slowTimer = stunTimer = 0f;
         this.shakeTimer = 0f;
         this.shakeX = 0f;
         this.shakeY = 0f;
@@ -90,9 +94,19 @@ public class Enemy {
 
     public void update(float delta) {
         if (!active || path == null) return;
-        float remaining = speed * delta;
         this.hitFlashTimer = Math.max(0f, this.hitFlashTimer - delta);
         this.shakeTimer = Math.max(0f, this.shakeTimer - delta);
+        if (burnTimer > 0f) {
+            burnTimer = Math.max(0f, burnTimer - delta);
+            burnTickTimer -= delta;
+            while (burnTickTimer <= 0f && burnTimer > 0f && active) {
+                damage(burnDamage);
+                burnTickTimer += 1f;
+            }
+        }
+        slowTimer = Math.max(0f, slowTimer - delta);
+        stunTimer = Math.max(0f, stunTimer - delta);
+        float remaining = (stunTimer > 0f ? 0f : speed * (slowTimer > 0f ? 0.5f : 1f)) * delta;
 
         if (this.shakeTimer > 0f) {
             float progress = this.shakeTimer / SHAKE_DURATION;
@@ -190,6 +204,8 @@ public class Enemy {
     public float damage(float amount) {
         if (!active || amount <= 0f) return 0f;
 
+        // Stunned enemies take 30% more damage from all damage sources.
+        amount *= getStunDamageMultiplier();
         float actualDamage = Math.min(health, amount);
 
         health -= actualDamage;
@@ -213,6 +229,17 @@ public class Enemy {
         return actualDamage;
     }
 
+    public void applyBurn(float duration, float damagePerSecond) {
+        burnTimer = Math.max(burnTimer, duration);
+        burnDamage = damagePerSecond;
+        burnTickTimer = 1f;
+    }
+    public void applySlow(float duration) { slowTimer = Math.max(slowTimer, duration); }
+    public void applyStun(float duration) { stunTimer = Math.max(stunTimer, duration); }
+    protected float getStunDamageMultiplier() { return stunTimer > 0f ? 1.3f : 1f; }
+    public float getBurnDuration() { return burnTimer; }
+    public float getSlowDuration() { return slowTimer; }
+    public float getStunDuration() { return stunTimer; }
     public boolean isActive() { return active; }
     public boolean isBoss() { return false; }
     public Vector2 getVelocity() { return new Vector2(lastMovementDirection).scl(speed); }
@@ -234,6 +261,7 @@ public class Enemy {
         init(texture, path, initialSpeed, initialMaxHealth);
         speed = initialSpeed;
         health = maxHealth = initialMaxHealth;
+        burnTimer = burnTickTimer = burnDamage = slowTimer = stunTimer = 0f;
         active = true;
     }
     public int getBaseDamage() { return baseDamage; }

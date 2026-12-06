@@ -7,8 +7,13 @@ import java.util.List;
 public interface AttackStrategy {
     void fire(Tower tower, Enemy target);
     float getFireInterval();
+    default void upgrade(String element) { }
 
     default Float getDamage() { return null; }
+    default Float getDps() {
+        Float damage = getDamage();
+        return damage == null || getFireInterval() <= 0f ? null : damage / getFireInterval();
+    }
 
     default boolean usesCustomUpdate() { return false; }
 

@@ -11,8 +11,8 @@ public class CannonStrategy implements AttackStrategy {
 
     private final ProjectilePool pool;
     private final Texture projectile;
-    private final float fireInterval;
-    private final float damage;
+    private float fireInterval;
+    private float damage;
     private final float projectileSpeed;
     private final SoundManager soundManager; // SFX
 
@@ -41,6 +41,11 @@ public class CannonStrategy implements AttackStrategy {
         tower.triggerRecoil();
         pool.obtain(projectile, tower.getPosition(), target, projectileSpeed, damage, tower);
         soundManager.playCannonShoot(); //sfx
+    }
+
+    public void upgrade(String element) {
+        if ("fire".equals(element)) damage += 15f;
+        if ("electric".equals(element)) fireInterval = .5f;
     }
 
     @Override

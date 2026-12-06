@@ -62,7 +62,7 @@ public class Projectile {
         this.owner = owner;
     }
 
-    public void update(float delta) {
+    public void update(float delta, List<Enemy> enemies) {
         if (!active || lobbed) return;
         if (target == null || !target.isActive()) { active = false; return; }
         Vector2 direction = new Vector2(target.getPosition()).sub(position);
@@ -81,6 +81,17 @@ public class Projectile {
 
             if (owner != null) {
                 owner.addLifetimeDamage(dealt);
+                owner.applyElementEffect(target);
+                if ("ether".equals(owner.getUpgradedElement())
+                    && "Cannon".equals(owner.getDisplayName())) {
+                    for (Enemy enemy : enemies) {
+                        if (enemy != target && enemy.isActive()
+                            && enemy.getPosition().dst(target.getPosition()) <= 48f) {
+                            float splashDamage = enemy.damage(damage * .25f);
+                            owner.addLifetimeDamage(splashDamage);
+                        }
+                    }
+                }
             }
             active = false;
         } else position.mulAdd(direction.nor(), step);
@@ -111,6 +122,7 @@ public class Projectile {
 
                     if (owner != null) {
                         owner.addLifetimeDamage(dealt);
+                        owner.applyElementEffect(enemy);
                     }
                 }
             }
@@ -138,6 +150,7 @@ public class Projectile {
         );
     }
 
+    public Tower getOwner() { return owner; }
     public boolean isLobbed() {
         return lobbed;
     }

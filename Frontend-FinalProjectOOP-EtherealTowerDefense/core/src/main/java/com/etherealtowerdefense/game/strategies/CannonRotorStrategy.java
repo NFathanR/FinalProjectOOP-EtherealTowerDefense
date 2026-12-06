@@ -11,8 +11,8 @@ import com.etherealtowerdefense.game.audio.SoundManager;
 
 public class CannonRotorStrategy implements AttackStrategy {
     private static final float INITIAL_ACQUISITION_DELAY = 0.8f;
-    private static final float BETWEEN_BURSTS_DELAY = 1.6f;
-    private static final float BURST_INTERVAL = 0.18f;
+    private float betweenBurstsDelay = 1.6f;
+    private float burstInterval = 0.18f;
     private static final int BURST_SIZE = 4;
     private static final float PROJECTILE_SPEED = 750f;
     private static final float BARREL_OFFSET = 10f;
@@ -26,6 +26,7 @@ public class CannonRotorStrategy implements AttackStrategy {
     private boolean firingBurst;
     private boolean firstTargetAcquired;
     private int barrel = 1;
+    private float shotDamage = 37f;
 
     private final SoundManager soundManager;
 
@@ -45,7 +46,7 @@ public class CannonRotorStrategy implements AttackStrategy {
             // target cancels the remaining shots and starts a fresh 1.6s cooldown.
             if (!isValidTarget(tower, lockedTarget)) {
                 cancelBurst();
-                acquisitionTimer = BETWEEN_BURSTS_DELAY;
+                acquisitionTimer = betweenBurstsDelay;
                 return;
             }
         } else {
@@ -84,7 +85,7 @@ public class CannonRotorStrategy implements AttackStrategy {
         while (firingBurst && burstTimer <= 0f) {
             if (!isValidTarget(tower, lockedTarget)) {
                 cancelBurst();
-                acquisitionTimer = BETWEEN_BURSTS_DELAY;
+                acquisitionTimer = betweenBurstsDelay;
                 break;
             }
 
@@ -94,10 +95,10 @@ public class CannonRotorStrategy implements AttackStrategy {
             if (shotsFired >= BURST_SIZE) {
                 firingBurst = false;
                 lockedTarget = null;
-                acquisitionTimer = BETWEEN_BURSTS_DELAY;
+                acquisitionTimer = betweenBurstsDelay;
                 burstTimer = 0f;
             } else {
-                burstTimer += BURST_INTERVAL;
+                burstTimer += burstInterval;
             }
         }
     }
@@ -125,7 +126,7 @@ public class CannonRotorStrategy implements AttackStrategy {
             MathUtils.cos(perpendicular) * side,
             MathUtils.sin(perpendicular) * side
         );
-        pool.obtain(projectile, spawn, target, PROJECTILE_SPEED, 37f, tower);
+        pool.obtain(projectile, spawn, target, PROJECTILE_SPEED, shotDamage, tower);
         soundManager.playRotorShoot(); //sfx
         tower.triggerRecoil();
         barrel = -barrel;
@@ -152,10 +153,17 @@ public class CannonRotorStrategy implements AttackStrategy {
         return best;
     }
 
-    @Override public Float getDamage() { return 37f; }
+    public void upgrade(String element) {
+        if ("electric".equals(element)) {
+            shotDamage *= .5f;
+            betweenBurstsDelay = .18f;
+        }
+    }
+
+    @Override public Float getDamage() { return shotDamage; }
 
     // Effective per-projectile interval for the displayed DPS calculation.
     @Override public float getFireInterval() {
-        return (BETWEEN_BURSTS_DELAY + BURST_INTERVAL * (BURST_SIZE - 1)) / BURST_SIZE;
+        return (betweenBurstsDelay + burstInterval * (BURST_SIZE - 1)) / BURST_SIZE;
     }
 }

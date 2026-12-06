@@ -15,6 +15,19 @@ import com.etherealtowerdefense.game.audio.SoundManager;
 public class ProjectilePool extends Pool<Projectile> {
     private final List<Projectile> active = new ArrayList<>();
     private final SplashIndicatorManager splashIndicators;
+    private static class EffectField {
+        final Vector2 center;
+        final float radius;
+        final Tower owner;
+        final java.util.Set<Enemy> affected = new java.util.HashSet<>();
+        float remaining = 7f;
+        EffectField(Vector2 center, float radius, Tower owner) {
+            this.center = new Vector2(center);
+            this.radius = radius;
+            this.owner = owner;
+        }
+    }
+    private final List<EffectField> fields = new ArrayList<>();
     private final SoundManager soundManager;
 
     public ProjectilePool(SplashIndicatorManager splashIndicators, SoundManager soundManager) {
@@ -48,16 +61,33 @@ public class ProjectilePool extends Pool<Projectile> {
     public void update(float delta, List<Enemy> enemies) {
         for (int i = active.size() - 1; i >= 0; i--) {
             Projectile projectile = active.get(i);
-            projectile.update(delta);
+            projectile.update(delta, enemies);
             boolean mortarImpact = projectile.updateMortar(delta, enemies);
             if (mortarImpact) {
                 splashIndicators.spawn(projectile.getImpactPosition(), projectile.getSplashRadius());
+                Tower owner = projectile.getOwner();
+                if (owner != null && ("fire".equals(owner.getUpgradedElement())
+                    || "ice".equals(owner.getUpgradedElement()))) {
+                    fields.add(new EffectField(projectile.getImpactPosition(),
+                        projectile.getSplashRadius(), owner));
+                }
                 soundManager.playMortarHit();
             }
             if (!projectile.isActive()) {
                 active.remove(i);
                 free(projectile);
             }
+        }
+        for (int i = fields.size() - 1; i >= 0; i--) {
+            EffectField field = fields.get(i);
+            field.remaining -= delta;
+            for (Enemy enemy : enemies) {
+                if (enemy.isActive() && enemy.getPosition().dst(field.center) <= field.radius
+                    && field.affected.add(enemy)) {
+                    field.owner.applyElementEffect(enemy);
+                }
+            }
+            if (field.remaining <= 0f) fields.remove(i);
         }
     }
 

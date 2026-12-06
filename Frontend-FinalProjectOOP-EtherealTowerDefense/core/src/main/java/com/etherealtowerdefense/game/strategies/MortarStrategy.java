@@ -11,8 +11,8 @@ public class MortarStrategy implements AttackStrategy {
 
     private final ProjectilePool pool;
     private final Texture projectile;
-    private final float fireInterval;
-    private final float damage;
+    private float fireInterval;
+    private float damage;
     private final float projectileTravelSpeed;
     private final float splashRadius;
     private final float deadzoneRadius;
@@ -45,6 +45,23 @@ public class MortarStrategy implements AttackStrategy {
     @Override
     public void fire(Tower tower, Enemy target) {
         // Capture the target's position now; the shell does not track it afterward.
+        int shots = "electric".equals(tower.getUpgradedElement()) ? 3 : 1;
+        for (int i = 0; i < shots; i++) {
+            pool.obtainMortar(
+                projectile,
+                tower.getPosition(),
+                target.getPosition(),
+                damage,
+                splashRadius,
+                projectileTravelSpeed,
+                tower
+            );
+        }
+    }
+
+    public void upgrade(String element) {
+        if ("electric".equals(element)) damage *= .5f;
+        if ("ether".equals(element)) fireInterval += 1f;
         pool.obtainMortar(
             projectile,
             tower.getPosition(),
@@ -69,6 +86,13 @@ public class MortarStrategy implements AttackStrategy {
 
     @Override
     public Float getDamage() { return damage; }
+    @Override
+    public Float getDps() {
+        int shots = 1;
+        // Tower's selected upgrade determines volley count in fire(); this is
+        // exposed separately by the owning tower's effective-DPS calculation.
+        return damage / fireInterval;
+    }
 
     @Override
     public float getFireInterval() {
