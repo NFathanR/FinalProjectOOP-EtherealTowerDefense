@@ -1,5 +1,6 @@
 package com.etherealtowerdefense.game.ui;
 
+import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Batch;
@@ -40,6 +41,13 @@ public final class BossBarUI extends Actor implements Disposable {
     private final BitmapFont numberFont;
     private final List<Enemy> visibleBosses = new ArrayList<>();
     private final Vector2 basePosition = new Vector2();
+    private final Vector2 mousePosition = new Vector2();
+    private final HoverOpacityTransition[] barOpacities = {
+        new HoverOpacityTransition(),
+        new HoverOpacityTransition(),
+        new HoverOpacityTransition(),
+        new HoverOpacityTransition()
+    };
     private float screenTop;
 
     public BossBarUI() {
@@ -82,16 +90,19 @@ public final class BossBarUI extends Actor implements Disposable {
             Enemy boss = visibleBosses.get(i);
             float y = top - HEIGHT - i * (HEIGHT + GAP) + minY;
             Texture portrait = boss instanceof Girtablullu ? girtablulluPortrait : freddyPortrait;
+            float opacity = barOpacities[i].update(
+                isMouseNear(x, y, WIDTH, HEIGHT, 16f), Gdx.graphics.getDeltaTime());
 
             // Back-to-front: portrait, base, empty, full, shield.
-            batch.setColor(Color.WHITE);
+            batch.setColor(1f, 1f, 1f, opacity);
             batch.draw(portrait, x, y, WIDTH, HEIGHT);
             batch.draw(base, x, y, WIDTH, HEIGHT);
             batch.draw(empty, x, y, WIDTH, HEIGHT);
 
             float hpFraction = boss.getMaxHealth() <= 0f ? 0f : boss.getHealth() / boss.getMaxHealth();
             // Boss HP depletes from left to right: the remaining fill stays anchored to the right.
-            drawRightAnchoredFill(batch, full, x, y, hpFraction, SKEW);
+            drawRightAnchoredFill(batch, full, x, y, hpFraction, SKEW, opacity);
+            batch.setColor(Color.WHITE);
 
             float numberX = x + 13f;
             float numberY = y + 54f;
@@ -101,23 +112,31 @@ public final class BossBarUI extends Actor implements Disposable {
                 if (girt.isShieldActive()) {
                     float shieldMax = boss.getMaxHealth() * Girtablullu.SHIELD_HP_RATIO;
                     float shieldFraction = shieldMax <= 0f ? 0f : girt.getShieldHp() / shieldMax;
-                    drawRightAnchoredFill(batch, shield, x, y, shieldFraction, SKEW);
+                    drawRightAnchoredFill(batch, shield, x, y, shieldFraction, SKEW, opacity);
                 }
                 if (girt.isShieldActivated()) {
                     drawSkewedText(batch, String.format(java.util.Locale.ROOT, "%02d", (int)Math.ceil(girt.getShieldTimer())),
-                        numberX, numberY, Color.WHITE);
+                        numberX, numberY, new Color(1f, 1f, 1f, opacity));
                 } else {
-                    drawSkewedText(batch, "00", numberX, numberY, new Color(.48f, .48f, .48f, 1f));
+                    drawSkewedText(batch, "00", numberX, numberY, new Color(.48f, .48f, .48f, opacity));
                 }
             } else {
-                drawSkewedText(batch, "00", numberX, numberY, new Color(.48f, .48f, .48f, 1f));
+                drawSkewedText(batch, "00", numberX, numberY, new Color(.48f, .48f, .48f, opacity));
             }
         }
         batch.setColor(Color.WHITE);
     }
 
+    private boolean isMouseNear(float x, float y, float width, float height, float padding) {
+        if (getStage() == null) return false;
+        mousePosition.set(Gdx.input.getX(), Gdx.input.getY());
+        getStage().getViewport().unproject(mousePosition);
+        return mousePosition.x >= x - padding && mousePosition.x <= x + width + padding
+            && mousePosition.y >= y - padding && mousePosition.y <= y + height + padding;
+    }
+
     private void drawRightAnchoredFill(Batch batch, Texture texture, float x, float y,
-                                       float fraction, float skew) {
+                                       float fraction, float skew, float opacity) {
         fraction = Math.max(0f, Math.min(1f, fraction));
         if (fraction <= 0f) return;
 
@@ -132,7 +151,7 @@ public final class BossBarUI extends Actor implements Disposable {
             clipTop = clipBottom;
         }
 
-        float color = Color.WHITE.toFloatBits();
+        float color = Color.toFloatBits(1f, 1f, 1f, opacity);
 
         float uBottom = (clipBottom - x) / texture.getWidth();
         float uTop = (clipTop - x) / texture.getWidth();

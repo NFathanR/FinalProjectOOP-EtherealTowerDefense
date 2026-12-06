@@ -28,7 +28,7 @@ public class ScoreService {
     @Transactional
     public Dto.ScoreResult submit(GameUser user, Dto.ScoreSubmission submission) {
         if (submission == null || submission.score() < 0 || submission.score() > MAX_SCORE || submission.wave() < 0) {
-            throw bad("score dan wave harus >= 0 (score maks " + MAX_SCORE + ")");
+            throw bad("Score and wave must be >= 0 (maximum score " + MAX_SCORE + ")");
         }
 
         HighScore best = scores.findByUser(user).orElse(null);
@@ -49,7 +49,7 @@ public class ScoreService {
     @Transactional(readOnly = true)
     public Dto.ScoreResult mine(GameUser user) {
         HighScore best = scores.findByUser(user)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Belum ada skor untuk akun ini"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No score found for this account."));
         return new Dto.ScoreResult(false, best.getScore(), best.getWave(), rankOf(best));
     }
 

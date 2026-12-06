@@ -9,7 +9,7 @@ import jakarta.persistence.Table;
 
 import java.time.Instant;
 
-/** Akun pemain. Nama tabel "game_users" karena "user" adalah kata yang dicadangkan di PostgreSQL. */
+/** Player account. The table is named "game_users" because "user" is a reserved word in PostgreSQL. */
 @Entity
 @Table(name = "game_users")
 public class GameUser {

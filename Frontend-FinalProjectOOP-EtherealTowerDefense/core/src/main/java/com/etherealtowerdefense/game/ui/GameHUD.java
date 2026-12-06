@@ -21,6 +21,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
 import com.badlogic.gdx.scenes.scene2d.utils.Drawable;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
+import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.scenes.scene2d.utils.NinePatchDrawable;
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
 import com.badlogic.gdx.utils.Disposable;
@@ -60,6 +61,9 @@ public class GameHUD implements Disposable {
     private static final float TOP_MARGIN = 12f;
 
     private final Stage stage;
+    private final Vector2 mousePosition = new Vector2();
+    private final HoverOpacityTransition baseBarOpacity = new HoverOpacityTransition();
+    private final HoverOpacityTransition dennyCounterOpacity = new HoverOpacityTransition();
     private final float worldMinY;
     private final BitmapFont font;
     private final Texture whiteTexture;
@@ -264,6 +268,14 @@ public class GameHUD implements Disposable {
 
     public Stage getStage() { return stage; }
     public void render(float delta) { stage.getViewport().apply(); stage.act(delta); stage.draw(); }
+
+    private boolean isMouseNear(float x, float y, float width, float height, float padding) {
+        mousePosition.set(Gdx.input.getX(), Gdx.input.getY());
+        stage.getViewport().unproject(mousePosition);
+        return mousePosition.x >= x - padding && mousePosition.x <= x + width + padding
+            && mousePosition.y >= y - padding && mousePosition.y <= y + height + padding;
+    }
+
     public void resize(int width, int height) {
         // centerCamera=false: kalau true, kamera di-reset ke (w/2, h/2) sehingga seluruh HUD
         // (HP, Start Wave, Denny, rack tower) bergeser turun sebesar RACK_HEIGHT.
@@ -319,8 +331,11 @@ public class GameHUD implements Disposable {
             float top = worldMinY + stage.getViewport().getWorldHeight();
             float counterX = 38f;
             float counterY = top - 174f;
-            batch.setColor(Color.WHITE);
+            float opacity = dennyCounterOpacity.update(
+                isMouseNear(counterX, counterY, 226f, 62f, 16f), Gdx.graphics.getDeltaTime());
+            batch.setColor(1f, 1f, 1f, opacity);
             batch.draw(dennyCounterTexture, counterX, counterY, 226f, 62f);
+            batch.setColor(Color.WHITE);
 
             String value = String.valueOf(dennyAmount);
             int digits = Math.max(8, value.length());
@@ -340,12 +355,12 @@ public class GameHUD implements Disposable {
             String grey = padded.substring(0, leadingZeros);
             String whiteDigits = padded.substring(leadingZeros);
 
-            dennyCounterFont.setColor(Color.GRAY);
+            dennyCounterFont.setColor(Color.GRAY.r, Color.GRAY.g, Color.GRAY.b, opacity);
             dennyCounterFont.draw(batch, grey, drawX, baseline);
             GlyphLayout greyLayout = new GlyphLayout();
             greyLayout.setText(dennyCounterFont, grey);
             drawX += greyLayout.width;
-            dennyCounterFont.setColor(Color.WHITE);
+            dennyCounterFont.setColor(1f, 1f, 1f, opacity);
             dennyCounterFont.draw(batch, whiteDigits, drawX, baseline);
             dennyCounterFont.setColor(Color.WHITE);
             dennyCounterFont.getData().setScale(1f);
@@ -368,18 +383,21 @@ public class GameHUD implements Disposable {
         public void draw(Batch batch, float parentAlpha) {
             float top = worldMinY + stage.getViewport().getWorldHeight();
             float baseY = top - BASE_HEIGHT - 24f;
+            float opacity = baseBarOpacity.update(
+                isMouseNear(BASE_X, baseY, BASE_WIDTH, BASE_HEIGHT, 16f), Gdx.graphics.getDeltaTime());
             // Empty frame is always drawn, including at 100% HP.
-            batch.setColor(Color.WHITE);
+            batch.setColor(1f, 1f, 1f, opacity);
             batch.draw(baseHpEmptyTexture, BASE_X, baseY, BASE_WIDTH, BASE_HEIGHT);
+            batch.setColor(Color.WHITE);
             drawCroppedFill(batch, baseHpFullTexture, BASE_X, baseY,
                 BASE_WIDTH, BASE_HEIGHT, 60f, 488f, 7f, 31f,
-                baseFraction, true, BASE_SKEW);
+                baseFraction, true, BASE_SKEW, opacity);
         }
 
         private void drawCroppedFill(Batch batch, Texture texture,
                                      float x, float y, float width, float height,
                                      float leftPx, float rightPx, float topPx, float bottomPx,
-                                     float fraction, boolean fillFromLeft, float skew) {
+                                     float fraction, boolean fillFromLeft, float skew, float opacity) {
 
             fraction = Math.max(0f, Math.min(1f, fraction));
             if (fraction <= 0f) return;
@@ -417,7 +435,7 @@ public class GameHUD implements Disposable {
             float uClipBottom = (clipBottom - x) / texture.getWidth();
             float uClipTop = (clipTop - x) / texture.getWidth();
 
-            float color = Color.WHITE.toFloatBits();
+            float color = Color.toFloatBits(1f, 1f, 1f, opacity);
 
             float[] vertices;
 
