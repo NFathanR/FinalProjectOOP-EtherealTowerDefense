@@ -2,8 +2,14 @@ package com.etherealtowerdefense.game.audio;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.audio.Sound;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.IdentityHashMap;
+import java.util.Map;
 
 public class SoundManager {
+    private static final int MAX_INSTANCES_PER_SOUND = 7;
+
     //sfx enemy sen
     private final Sound dennyGet;
     private final Sound enemyHitSmall;
@@ -23,7 +29,8 @@ public class SoundManager {
     private final Sound caesarHit;
 
     // Pengaturan SFX enemy hit SEN
-    private boolean enemyHitEnabled = true;
+    private boolean enemyHitEnabled = false;
+    private final Map<Sound, Deque<Long>> soundInstances = new IdentityHashMap<>();
 
     public SoundManager() {
         dennyGet = Gdx.audio.newSound(Gdx.files.internal("audio/Enemies/denny_get.mp3"));
@@ -43,61 +50,71 @@ public class SoundManager {
 
     // SFX dapt duit sne
     public void playDennyGet() {
-        dennyGet.play(0.5f);
+        playLimited(dennyGet, 0.2f);
     }
 
     // SFX kroco kena attack sem
     public void playEnemyHitSmall() {
         if (enemyHitEnabled) {
-            enemyHitSmall.play(0.3f);
+            playLimited(enemyHitSmall, 0.3f);
         }
     }
 
     //Sfx bukan kroco kena hit
     public void playEnemyHitBoss() {
         if (enemyHitEnabled) {
-            enemyHitBoss.play(0.3f);
+            playLimited(enemyHitBoss, 0.3f);
         }
     }
 
 
     public void playCannonShoot() {
-        cannonShoot.play(0.5f);
+        playLimited(cannonShoot, 0.5f);
     }
 
     public void playCannonHit() {
-        cannonHit.play(0.4f);
+        playLimited(cannonHit, 0.8f);
     }
 
 
     public void playMortarShoot() {
-        mortarShoot.play(0.5f);
+        playLimited(mortarShoot, 0.3f);
     }
 
     public void playMortarHit() {
-        mortarHit.play(0.4f);
+        playLimited(mortarHit, 0.8f);
     }
 
 
     public void playRotorShoot() {
-        rotorShoot.play(0.5f);
+        playLimited(rotorShoot, 0.15f);
     }
 
     public void playRotorHit() {
-        rotorHit.play(0.4f);
+        playLimited(rotorHit, 0.25f);
     }
 
 
     public void playCaesarWindup() {
-        caesarWindup.play(0.5f);
+        playLimited(caesarWindup, 0.5f);
     }
 
     public void playCaesarAttack() {
-        caesarAttack.play(0.5f);
+        playLimited(caesarAttack, 0.8f);
     }
 
     public void playCaesarHit() {
-        caesarHit.play(0.4f);
+        playLimited(caesarHit, 0.25f);
+    }
+
+    private void playLimited(Sound sound, float volume) {
+        Deque<Long> instances = soundInstances.computeIfAbsent(sound, ignored -> new ArrayDeque<>());
+        if (instances.size() >= MAX_INSTANCES_PER_SOUND) {
+            sound.stop(instances.removeFirst());
+        }
+
+        long instanceId = sound.play(volume);
+        if (instanceId >= 0L) instances.addLast(instanceId);
     }
 
     public void setEnemyHitEnabled(boolean enabled) {
@@ -118,5 +135,6 @@ public class SoundManager {
         caesarWindup.dispose();
         caesarAttack.dispose();
         caesarHit.dispose();
+        soundInstances.clear();
     }
 }

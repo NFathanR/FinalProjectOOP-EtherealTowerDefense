@@ -1,38 +1,36 @@
 package com.etherealtowerdefense.game.pools;
 
 import com.badlogic.gdx.utils.Pool;
-import com.etherealtowerdefense.game.effects.SplashIndicatorManager;
 import com.badlogic.gdx.graphics.Texture;
+import com.etherealtowerdefense.game.effects.MortarField;
+import com.etherealtowerdefense.game.effects.SplashIndicatorManager;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.etherealtowerdefense.game.entities.Enemy;
 import com.etherealtowerdefense.game.entities.Projectile;
+import com.etherealtowerdefense.game.entities.Tower;
 import java.util.ArrayList;
 import java.util.List;
-import com.etherealtowerdefense.game.entities.Tower;
 import com.etherealtowerdefense.game.audio.SoundManager;
 
 public class ProjectilePool extends Pool<Projectile> {
     private final List<Projectile> active = new ArrayList<>();
     private final SplashIndicatorManager splashIndicators;
-    private static class EffectField {
-        final Vector2 center;
-        final float radius;
-        final Tower owner;
-        final java.util.Set<Enemy> affected = new java.util.HashSet<>();
-        float remaining = 7f;
-        EffectField(Vector2 center, float radius, Tower owner) {
-            this.center = new Vector2(center);
-            this.radius = radius;
-            this.owner = owner;
-        }
-    }
-    private final List<EffectField> fields = new ArrayList<>();
+    private final Texture fireFieldTexture;
+    private final Texture iceFieldTexture;
+    private final List<MortarField> fields = new ArrayList<>();
     private final SoundManager soundManager;
 
-    public ProjectilePool(SplashIndicatorManager splashIndicators, SoundManager soundManager) {
+    public ProjectilePool(
+        SplashIndicatorManager splashIndicators,
+        SoundManager soundManager,
+        Texture fireFieldTexture,
+        Texture iceFieldTexture
+    ) {
         this.splashIndicators = splashIndicators;
         this.soundManager = soundManager;
+        this.fireFieldTexture = fireFieldTexture;
+        this.iceFieldTexture = iceFieldTexture;
     }
 
     public Projectile obtain(Texture texture, Vector2 start, Enemy target,
@@ -56,7 +54,7 @@ public class ProjectilePool extends Pool<Projectile> {
     }
 
     @Override
-    protected Projectile newObject() { return new Projectile(soundManager); }
+    protected Projectile newObject() { return new Projectile(soundManager, splashIndicators); }
 
     public void update(float delta, List<Enemy> enemies) {
         for (int i = active.size() - 1; i >= 0; i--) {
@@ -66,10 +64,18 @@ public class ProjectilePool extends Pool<Projectile> {
             if (mortarImpact) {
                 splashIndicators.spawn(projectile.getImpactPosition(), projectile.getSplashRadius());
                 Tower owner = projectile.getOwner();
-                if (owner != null && ("fire".equals(owner.getUpgradedElement())
-                    || "ice".equals(owner.getUpgradedElement()))) {
-                    fields.add(new EffectField(projectile.getImpactPosition(),
-                        projectile.getSplashRadius(), owner));
+                if (owner != null) {
+                    Texture fieldTexture = "fire".equals(owner.getUpgradedElement())
+                        ? fireFieldTexture
+                        : "ice".equals(owner.getUpgradedElement()) ? iceFieldTexture : null;
+                    if (fieldTexture != null) {
+                        fields.add(new MortarField(
+                            projectile.getImpactPosition(),
+                            projectile.getSplashRadius(),
+                            owner,
+                            fieldTexture
+                        ));
+                    }
                 }
                 soundManager.playMortarHit();
             }
@@ -79,16 +85,14 @@ public class ProjectilePool extends Pool<Projectile> {
             }
         }
         for (int i = fields.size() - 1; i >= 0; i--) {
-            EffectField field = fields.get(i);
-            field.remaining -= delta;
-            for (Enemy enemy : enemies) {
-                if (enemy.isActive() && enemy.getPosition().dst(field.center) <= field.radius
-                    && field.affected.add(enemy)) {
-                    field.owner.applyElementEffect(enemy);
-                }
-            }
-            if (field.remaining <= 0f) fields.remove(i);
+            MortarField field = fields.get(i);
+            field.update(delta, enemies);
+            if (field.isExpired()) fields.remove(i);
         }
+    }
+
+    public void drawMortarFields(SpriteBatch batch) {
+        for (MortarField field : fields) field.draw(batch);
     }
 
     public void drawCannonProjectiles(SpriteBatch batch) {

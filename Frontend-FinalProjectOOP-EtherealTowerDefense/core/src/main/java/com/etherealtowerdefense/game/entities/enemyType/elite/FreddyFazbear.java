@@ -29,13 +29,13 @@ public class FreddyFazbear extends Enemy {
 
     @Override
     public void drawEffect(ShapeRenderer shapes) {
-        if (!active) return;
+        if (!active || getStunDuration() > 0f) return;
         shapes.setColor(HITBOX_COLOR);
         shapes.circle(position.x, position.y, SECONDARY_HITBOX_RADIUS, 64);
     }
     @Override
     public void applyTowerEffects(List<Tower> towers) {
-        if (!active) return;
+        if (!active || getStunDuration() > 0f) return;
 
         for (Tower tower : towers) {
             float distance = position.dst(tower.getPosition());

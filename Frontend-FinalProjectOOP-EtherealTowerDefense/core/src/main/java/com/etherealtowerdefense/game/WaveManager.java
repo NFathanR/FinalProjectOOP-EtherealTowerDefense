@@ -55,6 +55,12 @@ public class WaveManager {
         return true;
     }
 
+    public boolean debugIncrementWave() {
+        if (!started) return false;
+        wave++;
+        return true;
+    }
+
     public void update(float delta, List<Enemy> enemies, EnemyPool pool) {
         if (!started) return;
         if (waveActive) {

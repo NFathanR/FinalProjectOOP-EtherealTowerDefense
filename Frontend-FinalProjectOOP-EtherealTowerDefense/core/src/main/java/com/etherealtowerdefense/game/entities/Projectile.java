@@ -5,12 +5,14 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Vector2;
 import java.util.List;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
-import com.etherealtowerdefense.game.entities.Tower;
+import com.etherealtowerdefense.game.effects.SplashIndicatorManager;
 import com.etherealtowerdefense.game.audio.SoundManager;
 import com.etherealtowerdefense.game.strategies.CannonStrategy;
 import com.etherealtowerdefense.game.strategies.CannonRotorStrategy;
 
 public class Projectile {
+    private static final float ETHER_CANNON_SPLASH_RADIUS = 48f;
+
     private final Vector2 position = new Vector2();
     private final Vector2 destination = new Vector2();
     private Enemy target;
@@ -21,10 +23,12 @@ public class Projectile {
     private boolean active, lobbed;
     private Tower owner;
     private final SoundManager soundManager;
+    private final SplashIndicatorManager splashIndicators;
 
 
-    public Projectile(SoundManager soundManager) {
+    public Projectile(SoundManager soundManager, SplashIndicatorManager splashIndicators) {
         this.soundManager = soundManager;
+        this.splashIndicators = splashIndicators;
     }
 
     public void init(Texture texture, Vector2 start, Enemy target, float speed, float damage, Tower owner) {
@@ -84,9 +88,10 @@ public class Projectile {
                 owner.applyElementEffect(target);
                 if ("ether".equals(owner.getUpgradedElement())
                     && "Cannon".equals(owner.getDisplayName())) {
+                    splashIndicators.spawn(target.getPosition(), ETHER_CANNON_SPLASH_RADIUS);
                     for (Enemy enemy : enemies) {
                         if (enemy != target && enemy.isActive()
-                            && enemy.getPosition().dst(target.getPosition()) <= 48f) {
+                            && enemy.getPosition().dst(target.getPosition()) <= ETHER_CANNON_SPLASH_RADIUS) {
                             float splashDamage = enemy.damage(damage * .25f);
                             owner.addLifetimeDamage(splashDamage);
                         }
