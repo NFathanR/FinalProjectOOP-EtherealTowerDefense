@@ -31,7 +31,15 @@ import com.etherealtowerdefense.game.states.*;
 import com.etherealtowerdefense.game.ui.GameHUD;
 import com.etherealtowerdefense.game.ui.TowerSidebar;
 import com.etherealtowerdefense.game.ui.MainMenu;
-import com.etherealtowerdefense.game.ui.MapSelectionMenu;
+import com.etherealtowerdefense.game.ui.GameOverScreen;
+import com.etherealtowerdefense.game.entities.enemyType.elite.Girtablullu;
+import com.etherealtowerdefense.game.entities.enemyType.elite.FreddyFazbear;
+
+//MUSIC by SEN
+import com.etherealtowerdefense.game.audio.MusicManager;
+
+//sfx
+import com.etherealtowerdefense.game.audio.SoundManager;
 
 
 import java.util.ArrayList;
@@ -43,6 +51,10 @@ public class EtherealTDGame extends ApplicationAdapter {
     private SpriteBatch batch;
     private ShapeRenderer shapes;
     private GameMap map;
+
+    private Texture map1Overlay;
+    private Texture map2Overlay;
+    private int currentMapId = 2;
     // Tinggi area Tower Rack di bawah map (sen)
     private static final int RACK_HEIGHT = 180;
     private static final float WORLD_WIDTH = 1600f;
@@ -51,7 +63,6 @@ public class EtherealTDGame extends ApplicationAdapter {
     private OrthographicCamera worldCamera;
     // Font untuk label placeholder tower rack (sen)
     private BitmapFont rackFont;
-    private BitmapFont waveFont;
 
     private Texture cannonTexture;
     private Texture cannonRotorTexture;
@@ -72,6 +83,7 @@ public class EtherealTDGame extends ApplicationAdapter {
     private WaveManager waveManager;
 
     private ProjectilePool projectilePool;
+    private EnemyPool enemyPool;
     private SplashIndicatorManager splashIndicators;
 
     private final List<Tower> towers = new ArrayList<>();
@@ -92,9 +104,7 @@ public class EtherealTDGame extends ApplicationAdapter {
 
     // menu
     private MainMenu menu;
-    private MapSelectionMenu mapSelectionMenu; //seleksi menu -SEN
     private boolean inMenu = true;
-    private boolean inMapSelection = false;
     private InputAdapter gameInput;
 
     // hud
@@ -105,16 +115,29 @@ public class EtherealTDGame extends ApplicationAdapter {
     private float bossExplosionTimer;
     private final Vector2 bossExplosionPosition = new Vector2();
 
+    // music by SEN
+    private MusicManager musicManager;
+    private boolean wasWaveActive = false;
+    private GameOverScreen gameOverScreen;
+    private boolean gameOver;
+
+    //sfx
+    private SoundManager soundManager;
+
     @Override
     public void create() {
 
         batch = new SpriteBatch();
         shapes = new ShapeRenderer();
+
+        // Decorative overlay used only by Map 2.
+        map1Overlay = new Texture("maps/map1.png");
+        map1Overlay.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+        map2Overlay = new Texture("maps/map2.png");
+        map2Overlay.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
         rackFont = FontFactory.get(22);
-        waveFont = FontFactory.get(30);
         map = new GameMap(new Map2()); //map 1 as default SEN
 
-        // Keep Gerald's 1280px playfield intact; reserve 320px on the right for the sidebar.
         worldCamera = new OrthographicCamera();
         worldViewport = new FitViewport(WORLD_WIDTH, WORLD_HEIGHT, worldCamera);
         worldCamera.position.set(WORLD_WIDTH / 2f, GameMap.WORLD_HEIGHT / 2f - RACK_HEIGHT / 2f, 0f);
@@ -138,11 +161,12 @@ public class EtherealTDGame extends ApplicationAdapter {
         faunTexture = new Texture("enemies/Faun.png");
         hoplitaiTexture = new Texture("enemies/Hoplitai.png");
         freddyTexture = new Texture("enemies/EthericNightmare-FreddyFazbear.png");
-        // Temporary visual fallback until a dedicated Girtablullu sprite is added.
-        girtablulluTexture = freddyTexture;
+        girtablulluTexture = new Texture("enemies/Girtablullu-StagnantAberrant.png");
+
+        soundManager = new SoundManager(); //sfx
 
         splashIndicators = new SplashIndicatorManager();
-        projectilePool = new ProjectilePool(splashIndicators);
+        projectilePool = new ProjectilePool(splashIndicators, soundManager);
 
         towerFactory = new TowerFactory(
             projectilePool,
@@ -153,7 +177,8 @@ public class EtherealTDGame extends ApplicationAdapter {
             mortarTexture,
             mortarRoundTexture,
             caesarShieldTexture,
-            splashIndicators
+            splashIndicators,
+            soundManager
         );
 
         enemyFactory = new EnemyFactory(
@@ -163,22 +188,18 @@ public class EtherealTDGame extends ApplicationAdapter {
             hoplitaiTexture,
             freddyTexture,
             girtablulluTexture,
-            map.getWaypoints()
+            map.getWaypoints(),
+            soundManager
         );
 
         waveManager = new WaveManager();
+        enemyPool = new EnemyPool(enemyFactory);
 
         events = new GameEvents();
 
         events.add(event ->
             Gdx.app.log("GameEvent", event.getType().name())
         );
-
-        events.add(event -> {
-            if (event.getType() == GameEvent.Type.ENEMY_ESCAPED) {
-                damageBase(1);
-            }
-        });
 
         gameInput = new InputAdapter() {
 
@@ -229,18 +250,17 @@ public class EtherealTDGame extends ApplicationAdapter {
 
                 for (int i = 0; i < spawnKeys.length; i++) {
                     if (keycode == spawnKeys[i]) {
-                        new SpawnEnemyCommand(enemyFactory, enemies, spawnTypes[i]).execute();
+                        new SpawnEnemyCommand(enemyPool, enemies, spawnTypes[i]).execute();
                         events.publish(new GameEvent(GameEvent.Type.ENEMY_SPAWNED));
                         return true;
                     }
                 }
 
                 if (keycode == Input.Keys.SPACE) {
-
-                    if (state instanceof PausedState) {
-                        setState(new PlayingState());
-                    } else if (state instanceof PlayingState) {
-                        setState(new PausedState());
+                    if (!gameOver && waveManager.canStartNextWave(enemies)) {
+                        startNextWave();
+                    } else {
+                        hud.togglePauseFromKeyboard();
                     }
 
                     return true;
@@ -270,7 +290,7 @@ public class EtherealTDGame extends ApplicationAdapter {
                     if (previewEnemy) {
 
                         new SpawnEnemyCommand(
-                            enemyFactory,
+                            enemyPool,
                             enemies,
                             mouseWorld
                         ).execute();
@@ -287,6 +307,16 @@ public class EtherealTDGame extends ApplicationAdapter {
                             movingTower.place(mouseWorld.x, mouseWorld.y);
                             movingTower = null;
                         } else {
+                            int cost = previewTower.getPurchaseCost();
+
+                            // Recheck immediately before committing the purchase.
+                            if (denny < cost) {
+                                hud.shakeTowerSelector(placingKind.name());
+                                return true;
+                            }
+
+                            denny -= cost;
+                            hud.onDennyChanged(denny);
                             new PlaceTowerCommand(previewTower, mouseWorld.x, mouseWorld.y, towers).execute();
                             events.publish(new GameEvent(GameEvent.Type.TOWER_PLACED));
                         }
@@ -321,10 +351,14 @@ public class EtherealTDGame extends ApplicationAdapter {
         hud = new GameHUD(
             new FitViewport(WORLD_WIDTH, WORLD_HEIGHT),
             Arrays.asList(
-                new GameHUD.TowerOption(BuyTowerCommand.Kind.CANNON.name(), "1: Cannon"),
-                new GameHUD.TowerOption(BuyTowerCommand.Kind.MORTAR.name(), "2: Mortar"),
-                new GameHUD.TowerOption(BuyTowerCommand.Kind.CAESAR_SHIELD.name(), "3: Caesar\nShield"),
-                new GameHUD.TowerOption(BuyTowerCommand.Kind.CANNON_ROTOR.name(), "4: Cannon\nRotor")
+                new GameHUD.TowerOption(BuyTowerCommand.Kind.CANNON.name(), "1: Cannon",
+                    BuyTowerCommand.getCost(BuyTowerCommand.Kind.CANNON)),
+                new GameHUD.TowerOption(BuyTowerCommand.Kind.MORTAR.name(), "2: Mortar",
+                    BuyTowerCommand.getCost(BuyTowerCommand.Kind.MORTAR)),
+                new GameHUD.TowerOption(BuyTowerCommand.Kind.CAESAR_SHIELD.name(), "3: Caesar\\nShield",
+                    BuyTowerCommand.getCost(BuyTowerCommand.Kind.CAESAR_SHIELD)),
+                new GameHUD.TowerOption(BuyTowerCommand.Kind.CANNON_ROTOR.name(), "4: Cannon\\nRotor",
+                    BuyTowerCommand.getCost(BuyTowerCommand.Kind.CANNON_ROTOR))
             ),
             id -> {
                 if (id == null) {
@@ -347,7 +381,17 @@ public class EtherealTDGame extends ApplicationAdapter {
 
                 @Override public void onSell(Tower tower) {
                     if (tower == null) return;
-                    towers.remove(tower);
+                    if (!towers.remove(tower)) return;
+
+                    int refund = tower.getSellRefund();
+                    denny += refund;
+                    hud.onDennyChanged(denny);
+                    hud.showDennyPopup(
+                        tower.getPosition().x,
+                        tower.getPosition().y + 24f,
+                        refund
+                    );
+
                     if (selectedTower == tower) selectedTower = null;
                     hud.clearSelection();
                 }
@@ -362,59 +406,67 @@ public class EtherealTDGame extends ApplicationAdapter {
 
         hud.onBaseHpChanged(baseHp, MAX_BASE_HP);
         hud.onDennyChanged(denny);
-        hud.setWaveControls(() -> {
-            if (waveManager.startNextWave(enemies)) {
-                Gdx.app.log("WaveManager", "Started wave " + waveManager.getWave());
-            }
-        });
-        // Membuat menu pemilihan map -SEN
-        mapSelectionMenu = new MapSelectionMenu(
-            mapId -> {
-                selectMap(mapId);
-
-                // Menutup Map Selection dan masuk gameplay -SEN
-                inMapSelection = false;
-                inMenu = false;
-                waveManager.start();// Memulai sistem wave -SEN
-
-                // Mengaktifkan HUD dan input gameplay -SEM
-                hud.resize(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
-                Gdx.input.setInputProcessor(new InputMultiplexer(hud.getStage(), gameInput));
-            },
-
-            () -> {
-                // Kembali ke Main Menu (SEN)
-                inMapSelection = false;
-                inMenu = true;
-                Gdx.input.setInputProcessor(menu.getStage());
-            }
-        );
-
-
-        menu = new MainMenu(() -> {
-            // Membuka Map Selection setelah menekan PLAY (SEN)
+        hud.setWaveControls(this::startNextWave);
+        // Combined animated main menu + map selection screen.
+        menu = new MainMenu(mapId -> {
+            selectMap(mapId);
+            musicManager.stopMainMenuMusic();
+            musicManager.playIntermissionMusic(0);
             inMenu = false;
-            inMapSelection = true;
-
-            // Mengalihkan input mouse ke menu pemilihan map (SEN)
-            mapSelectionMenu.getStage().getViewport().update(Gdx.graphics.getWidth(), Gdx.graphics.getHeight(), true);
-            Gdx.input.setInputProcessor(mapSelectionMenu.getStage());
+            waveManager.start();
+            hud.resize(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+            Gdx.input.setInputProcessor(new InputMultiplexer(hud.getStage(), gameInput));
         });
-        Gdx.input.setInputProcessor(menu.getStage());
+        Gdx.input.setInputProcessor(menu.getInputProcessor());
+
+        //inisialisasi sistem + main kan musiknya SEN
+        musicManager = new MusicManager();
+        musicManager.playMainMenuMusic();
+    }
+
+    private void startNextWave() {
+        if (waveManager.startNextWave(enemies)) {
+            Gdx.app.log("WaveManager", "Started wave " + waveManager.getWave());
+            musicManager.playWaveMusic(waveManager.getWave());
+        }
     }
 
     // Pilih MAp
     private void selectMap(int mapId) {
 
-        // Membuat map berdasarkan pilihan -SEN
-        map = new GameMap(mapId == 2 ? new Map2() : new Map1());
+        currentMapId = mapId;
 
-        // Memperbarui rute yang digunakan musuh tergantung dari map yg dipilih -SEN
-        enemyFactory = new EnemyFactory(blastCrawlerTexture, alpecaTexture, faunTexture, hoplitaiTexture, freddyTexture, girtablulluTexture, map.getWaypoints());
+        map = new GameMap(mapId == 2 ? new Map2() : new Map1());
+        towers.clear();
+        enemies.clear();
+        selectedTower = null;
+        previewTower = null;
+        movingTower = null;
+        placingKind = null;
+        baseHp = MAX_BASE_HP;
+        denny = 1000;
+        waveManager = new WaveManager();
+        wasWaveActive = false;
+        if (hud != null) hud.resetPlaybackControls();
+
+        // Rebuild the factory and pool against the newly selected map's waypoint list.
+        enemyFactory = new EnemyFactory(blastCrawlerTexture, alpecaTexture, faunTexture, hoplitaiTexture, freddyTexture, girtablulluTexture, map.getWaypoints(), soundManager);
+        enemyPool = new EnemyPool(enemyFactory);
+        if (hud != null) {
+            hud.onBaseHpChanged(baseHp, MAX_BASE_HP);
+            hud.onDennyChanged(denny);
+            hud.clearSelection();
+        }
     }
 
     // tower selector
     private void selectTower(BuyTowerCommand.Kind kind) {
+        int cost = BuyTowerCommand.getCost(kind);
+        if (denny < cost) {
+            hud.shakeTowerSelector(kind.name());
+            return;
+        }
+
         if (selectedTower != null) selectedTower.setSelected(false);
         selectedTower = null;
         hud.clearSelection();
@@ -501,8 +553,63 @@ public class EtherealTDGame extends ApplicationAdapter {
     }
 
     private void damageBase(int amount) {
+        if (gameOver) return;
         baseHp = Math.max(0, baseHp - amount);
         hud.onBaseHpChanged(baseHp, MAX_BASE_HP);
+        if (baseHp == 0) beginGameOver();
+    }
+
+    private void beginGameOver() {
+        if (gameOver) return;
+        gameOver = true;
+        cancelPlacement();
+        if (selectedTower != null) selectedTower.setSelected(false);
+        selectedTower = null;
+        hud.clearSelection();
+        gameOverScreen = new GameOverScreen(
+            this::restartCurrentGame,
+            this::returnToMainMenu
+        );
+        Gdx.input.setInputProcessor(gameOverScreen.getStage());
+    }
+
+    private void restartCurrentGame() {
+        if (gameOverScreen != null) {
+            gameOverScreen.dispose();
+            gameOverScreen = null;
+        }
+        gameOver = false;
+        enemies.clear();
+        towers.clear();
+        selectedTower = null;
+        previewTower = null;
+        movingTower = null;
+        placingKind = null;
+        baseHp = MAX_BASE_HP;
+        denny = 1000;
+        waveManager = new WaveManager();
+        waveManager.start();
+        enemyPool = new EnemyPool(enemyFactory);
+        wasWaveActive = false;
+        hud.resetPlaybackControls();
+        hud.onBaseHpChanged(baseHp, MAX_BASE_HP);
+        hud.onDennyChanged(denny);
+        hud.clearSelection();
+        setState(new PlayingState());
+        Gdx.input.setInputProcessor(new InputMultiplexer(hud.getStage(), gameInput));
+        musicManager.endWaveMusic(0);
+    }
+
+    private void returnToMainMenu() {
+        if (gameOverScreen != null) {
+            gameOverScreen.dispose();
+            gameOverScreen = null;
+        }
+        gameOver = false;
+        inMenu = true;
+        menu.resetToMainMenu();
+        musicManager.playMainMenuMusic();
+        Gdx.input.setInputProcessor(menu.getInputProcessor());
     }
 
     private void rewardKill(Enemy e) {
@@ -510,6 +617,7 @@ public class EtherealTDGame extends ApplicationAdapter {
         denny += reward;
         hud.onDennyChanged(denny);
         hud.showDennyPopup(e.getPosition().x, e.getPosition().y + 24f, reward);
+        soundManager.playDennyGet(); //sfx
     }
 
     private int rewardFor(Enemy e) {
@@ -559,29 +667,39 @@ public class EtherealTDGame extends ApplicationAdapter {
         }
 
         // Menampilkan layar pemilihan map -SEN
-        if (inMapSelection) {
-            ScreenUtils.clear(0.12f, 0.17f, 0.14f, 1f);
-            float delta = Gdx.graphics.getDeltaTime();
-            mapSelectionMenu.getStage().act(delta);
-            mapSelectionMenu.getStage().draw();
-            return;
-        }
+        float frameDelta = Math.min(Gdx.graphics.getDeltaTime(), 0.033f);
+        float delta = frameDelta * hud.getSpeedMultiplier();
 
-        float delta = Math.min(
-            Gdx.graphics.getDeltaTime(),
-            0.033f
-        );
+        // Music and HUD remain responsive even while gameplay is paused.
+        musicManager.update(frameDelta);
+
         bossExplosionTimer = Math.max(0f, bossExplosionTimer - delta);
 
         ScreenUtils.clear(0.12f, 0.17f, 0.14f, 1);
 
-        if (state instanceof PlayingState || state instanceof PlacementState) {
+        if (!gameOver && hud.getSpeedMultiplier() > 0f
+            && (state instanceof PlayingState || state instanceof PlacementState)) {
 
             for (Tower t : towers) {
                 t.setStunned(false);
             }
 
-            waveManager.update(delta, enemies, enemyFactory);
+            if (!gameOver) waveManager.update(delta, enemies, enemyPool);
+
+            // ngambil kondisi wave saat ini, detect kaetika wave kelar, save next frame SEN
+            boolean waveActive = waveManager.isWaveActive();
+
+            if (wasWaveActive && !waveActive) {
+                musicManager.endWaveMusic(waveManager.getWave());
+            }
+
+            wasWaveActive = waveActive;
+
+            // Autoplay immediately starts the next wave once the field is clear.
+            if (hud.isAutoplayEnabled() && waveManager.canStartNextWave(enemies)) {
+                startNextWave();
+            }
+            hud.updateBottomBar(waveManager.isWaveActive(), waveManager.getWave());
 
             for (Enemy e : enemies) {
                 e.update(delta);
@@ -589,8 +707,9 @@ public class EtherealTDGame extends ApplicationAdapter {
             }
 
             for (Tower t : towers) {
-                t.update(delta, enemies);
+                if (t == movingTower) continue;
 
+                t.update(delta, enemies);
             }
             projectilePool.update(delta, enemies);
             splashIndicators.update(delta);
@@ -602,30 +721,10 @@ public class EtherealTDGame extends ApplicationAdapter {
         shapes.setProjectionMatrix(worldCamera.combined);
         drawMap();
 
-        // Menggambar background tower rack di bawah map (sen)
-
-        // Menggambar panel dan tiga slot Tower Rack semua sen
+        // Keep the rack's single background panel; the duplicate per-slot squares were removed.
         shapes.begin(ShapeRenderer.ShapeType.Filled);
-
-        // Background panel bawah
         shapes.setColor(0.34f, 0.37f, 0.42f, 1f);
-        shapes.rect(0, -RACK_HEIGHT, WORLD_WIDTH, RACK_HEIGHT);
-
-
-        // Empat slot tower
-        int rackStartX = Math.round((WORLD_WIDTH - (4 * 160 + 3 * 18)) / 2f);
-        for (int i = 0; i < 4; i++) {
-            int x = rackStartX + i * 178;
-
-            // Outline slot
-            shapes.setColor(0.78f, 0.81f, 0.86f, 1f);
-            shapes.rect(x, -160, 160, 140);
-
-            // Bagian dalam slot
-            shapes.setColor(0.48f, 0.52f, 0.58f, 1f);
-            shapes.rect(x + 4, -156, 152, 132);
-        }
-
+        shapes.rect(0f, -RACK_HEIGHT, WORLD_WIDTH, RACK_HEIGHT);
         shapes.end();
 
         Gdx.gl.glEnable(GL20.GL_BLEND);
@@ -641,26 +740,38 @@ public class EtherealTDGame extends ApplicationAdapter {
         //rackFont.draw(batch, "Money: $ 1000", 25, GameMap.WORLD_HEIGHT - 53);
 
         // Menampilkan placeholder Wave di pojok kanan atas (sen)
-        waveFont.draw(batch, waveManager.getDisplayText(), GameMap.WORLD_WIDTH - 210, GameMap.WORLD_HEIGHT - 25);
-        for (Enemy enemy : enemies) {
-            if (enemy instanceof com.etherealtowerdefense.game.entities.enemyType.elite.Girtablullu) {
-                com.etherealtowerdefense.game.entities.enemyType.elite.Girtablullu boss =
-                    (com.etherealtowerdefense.game.entities.enemyType.elite.Girtablullu) enemy;
-                if (boss.getShieldTimer() > 0f) waveFont.draw(batch, "Girtablullu disappears in: " + (int)Math.ceil(boss.getShieldTimer()) + "s", 20, GameMap.WORLD_HEIGHT - 85);
-            }
-        }
 
         // Tower selection labels are rendered by the HUD buttons.
 
         //cannon renders first so it goes below towers epicly
         projectilePool.drawCannonProjectiles(batch);
 
-        for (Enemy e : enemies) {
-            e.draw(batch);
+        // 1. Towers: lowest rendering priority
+        for (Tower t : towers) {
+            if (t == movingTower) continue;
+
+            t.draw(batch);
         }
 
-        for (Tower t : towers) {
-            t.draw(batch);
+// 2. Regular enemies
+        for (Enemy e : enemies) {
+            if (!(e instanceof Girtablullu) && !(e instanceof FreddyFazbear)) {
+                e.draw(batch);
+            }
+        }
+
+// 3. Freddy Fazbear
+        for (Enemy e : enemies) {
+            if (e instanceof FreddyFazbear) {
+                e.draw(batch);
+            }
+        }
+
+// 4. Girtablullu: highest rendering priority
+        for (Enemy e : enemies) {
+            if (e instanceof Girtablullu) {
+                e.draw(batch);
+            }
         }
 
         projectilePool.drawMortarProjectiles(batch);
@@ -698,7 +809,11 @@ public class EtherealTDGame extends ApplicationAdapter {
         drawEnemyEffects();
         drawPlacementFeedback();
 
-        hud.render(delta);
+        List<Vector2> basePath = map.getWaypoints();
+        Vector2 basePosition = basePath.isEmpty() ? new Vector2() : basePath.get(basePath.size() - 1);
+        hud.updateBossHealthBars(enemies, basePosition);
+        hud.render(frameDelta);
+        if (gameOver && gameOverScreen != null) gameOverScreen.render(delta);
     }
 
     private void removeInactiveEnemies() {
@@ -732,6 +847,7 @@ public class EtherealTDGame extends ApplicationAdapter {
                     }
                 }
                 enemies.remove(i);
+                if (enemyPool != null) enemyPool.free(e);
             }
         }
     }
@@ -778,6 +894,21 @@ public class EtherealTDGame extends ApplicationAdapter {
         }
         shapes.end();
 
+        // Map 2 decorative overlay. Drawn over the floor and underneath all
+        // gameplay entities/UI. It does not affect tiles, paths, or collision.
+        if (currentMapId == 1 && map1Overlay != null) {
+            batch.begin();
+            batch.setColor(Color.WHITE);
+            batch.draw(map1Overlay, 0f, 0f, 1600f, 720f);
+            batch.end();
+        }
+
+        if (currentMapId == 2 && map2Overlay != null) {
+            batch.begin();
+            batch.setColor(Color.WHITE);
+            batch.draw(map2Overlay, 0f, 0f, 1600f, 720f);
+            batch.end();
+        }
     }
 
     private void drawEnemyEffects() {
@@ -859,7 +990,7 @@ public class EtherealTDGame extends ApplicationAdapter {
         }
         if (hud != null) hud.resize(width, height);
         if (menu != null) menu.resize(width, height);
-        if (mapSelectionMenu != null) mapSelectionMenu.resize(width, height); //Menyesuaikan ukuran map selection by -SEN
+        if (gameOverScreen != null) gameOverScreen.resize(width, height);
     }
 
     @Override
@@ -867,13 +998,18 @@ public class EtherealTDGame extends ApplicationAdapter {
 
         menu.dispose();
         hud.dispose();
-
-        if (mapSelectionMenu != null) {
-            mapSelectionMenu.dispose();
-        }
+        if (gameOverScreen != null) gameOverScreen.dispose();
 
         batch.dispose();
         shapes.dispose();
+
+        if (map1Overlay != null) {
+            map1Overlay.dispose();
+        }
+
+        if (map2Overlay != null) {
+            map2Overlay.dispose();
+        }
 
         cannonTexture.dispose();
         cannonRotorTexture.dispose();
@@ -891,5 +1027,15 @@ public class EtherealTDGame extends ApplicationAdapter {
         freddyTexture.dispose();
 
         FontFactory.dispose();
+
+        // Melepaskan resource musik SEN
+        if (musicManager != null) {
+            musicManager.dispose();
+        }
+
+        //sfx
+        if (soundManager != null) {
+            soundManager.dispose();
+        }
     }
 }

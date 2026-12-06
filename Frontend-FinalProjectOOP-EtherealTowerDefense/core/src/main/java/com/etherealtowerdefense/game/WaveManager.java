@@ -3,6 +3,7 @@ package com.etherealtowerdefense.game;
 import com.etherealtowerdefense.game.entities.Enemy;
 import com.etherealtowerdefense.game.entities.enemyType.elite.FreddyFazbear;
 import com.etherealtowerdefense.game.factories.EnemyFactory;
+import com.etherealtowerdefense.game.pools.EnemyPool;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -54,21 +55,21 @@ public class WaveManager {
         return true;
     }
 
-    public void update(float delta, List<Enemy> enemies, EnemyFactory factory) {
+    public void update(float delta, List<Enemy> enemies, EnemyPool pool) {
         if (!started) return;
         if (waveActive) {
             waveTime += delta;
 
             // Elites first, so they always come out ahead of the common enemies of the same frame.
             while (!eliteSchedule.isEmpty() && eliteSchedule.peekFirst().spawnAt <= waveTime) {
-                enemies.add(factory.create(eliteSchedule.removeFirst().type));
+                enemies.add(pool.obtain(eliteSchedule.removeFirst().type));
             }
 
             if (!spawnQueue.isEmpty()) {
                 spawnTimer -= delta;
                 if (spawnTimer <= 0f) {
                     EnemyFactory.Type type = spawnQueue.removeFirst();
-                    enemies.add(factory.create(type));
+                    enemies.add(pool.obtain(type));
                     spawnTimer = getSpawnInterval();
                 }
             } else if (eliteSchedule.isEmpty() && enemies.isEmpty()) {

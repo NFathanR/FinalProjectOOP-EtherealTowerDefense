@@ -68,7 +68,7 @@ public class TowerSidebar extends Table implements Disposable {
     public TowerSidebar(ActionsListener listener) {
         this.listener = listener;
         setTransform(false);
-        Texture background = load("ui/towersidebar.png");
+        Texture background = load("ui/sidebar/towersidebar.png");
         Image bg = new Image(background);
         addActor(bg);
         bg.setTouchable(Touchable.enabled);
@@ -117,9 +117,9 @@ public class TowerSidebar extends Table implements Disposable {
         addActor(physical);
         elementLabel.setPosition(42,832);
 
-        Image upgradeBase = new Image(load("ui/towersidebar_upgrade.png"));
+        Image upgradeBase = new Image(load("ui/sidebar/towersidebar_upgrade.png"));
         upgradeBase.setBounds(8, 578, 304, 49); upgradeBase.setTouchable(Touchable.disabled); addActor(upgradeBase);
-        upgradeButton = imageButton("ui/towersidebar_upgrade_button.png", "ui/towersidebar_upgrade_button_click.png");
+        upgradeButton = imageButton("ui/sidebar/towersidebar_upgrade_button.png", "ui/sidebar/towersidebar_upgrade_button_click.png");
         upgradeButton.setBounds(228, 578, 76, 49);
         addActor(upgradeButton);
         upgradeButton.addListener(click(() -> toggleUpgrade()));
@@ -143,8 +143,8 @@ public class TowerSidebar extends Table implements Disposable {
         priorityBg.setTouchable(Touchable.disabled);
         addActor(priorityBg);
 
-        leftPriority = imageButton("ui/towersidebar_style_button.png", "ui/towersidebar_style_button_click.png");
-        rightPriority = imageButton("ui/towersidebar_style_button.png", "ui/towersidebar_style_button_click.png");
+        leftPriority = imageButton("ui/sidebar/towersidebar_style_button.png", "ui/sidebar/towersidebar_style_button_click.png");
+        rightPriority = imageButton("ui/sidebar/towersidebar_style_button.png", "ui/sidebar/towersidebar_style_button_click.png");
         leftPriority.setBounds(2, 96, 80, 70);
         rightPriority.setBounds(238, 96, 80, 70);
         leftPriority.setTransform(true);
@@ -161,8 +161,8 @@ public class TowerSidebar extends Table implements Disposable {
         priorityLabel.setBounds(68, 108, 180, 50);
         priorityLabel.setTouchable(Touchable.disabled); addActor(priorityLabel);
 
-        moveButton = imageButton("ui/towersidebar_move_button.png", "ui/towersidebar_move_button_click.png");
-        sellButton = imageButton("ui/towersidebar_sell_button.png", "ui/towersidebar_sell_button_click.png");
+        moveButton = imageButton("ui/sidebar/towersidebar_move_button.png", "ui/sidebar/towersidebar_move_button_click.png");
+        sellButton = imageButton("ui/sidebar/towersidebar_sell_button.png", "ui/sidebar/towersidebar_sell_button_click.png");
         moveButton.setBounds(13, 20, 184, 50); sellButton.setBounds(188,20,123,50);
         addActor(moveButton);
         addActor(sellButton);
@@ -288,15 +288,21 @@ public class TowerSidebar extends Table implements Disposable {
     public void show(Tower selected) {
         clearActions();
         tower = selected; confirmingSell = false; upgradeMode = false; selectedElement = "fire";
-        if (!open) {
-            setVisible(true); setPosition(1600,SIDEBAR_Y); addAction(Actions.moveTo(1280,SIDEBAR_Y,.32f)); open = true;
-        }
+        setVisible(true);
+        open = true;
+        setTouchable(Touchable.childrenOnly);
+        addAction(Actions.moveTo(1280, SIDEBAR_Y, .16f, com.badlogic.gdx.math.Interpolation.pow2Out));
         refresh();
     }
     public void hide() {
         clearActions();
-        tower = null; open = false;
-        addAction(Actions.sequence(Actions.moveTo(1600,SIDEBAR_Y,.25f), Actions.visible(false)));
+        tower = null;
+        open = false;
+        setTouchable(Touchable.disabled);
+        addAction(Actions.sequence(
+            Actions.moveTo(1600, SIDEBAR_Y, .16f, com.badlogic.gdx.math.Interpolation.pow2In),
+            Actions.visible(false)
+        ));
     }
     private void toggleUpgrade() {
         if (tower == null) return; upgradeMode = !upgradeMode; refresh();
@@ -333,7 +339,9 @@ public class TowerSidebar extends Table implements Disposable {
 
         nameLabel.setText(tower.getDisplayName());
         elementLabel.setText(tower.getElementName());
-        uniqueLabel.setText(tower.getUniqueText());
+        uniqueLabel.setText(
+            "Lifetime Damage: " + Math.round(tower.getLifetimeDamage())
+        );
 
         towerIcon.setDrawable(
             new TextureRegionDrawable(
@@ -411,4 +419,15 @@ public class TowerSidebar extends Table implements Disposable {
         sellDenny.setVisible(confirmingSell);
     }
     @Override public void dispose() { for(Texture t:textures)t.dispose(); font.dispose(); smallFont.dispose(); }
+
+    @Override
+    public void act(float delta) {
+        super.act(delta);
+
+        if (tower != null) {
+            uniqueLabel.setText(
+                "Lifetime Damage: " + Math.round(tower.getLifetimeDamage())
+            );
+        }
+    }
 }

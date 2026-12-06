@@ -7,8 +7,8 @@ import com.badlogic.gdx.math.Vector2;
 import java.util.List;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.MathUtils;
+import com.etherealtowerdefense.game.audio.SoundManager;
 
-/** Shared movement, health and rendering behaviour for every enemy type. */
 public class Enemy {
     protected final Vector2 position = new Vector2();
     private final Vector2 lastMovementDirection = new Vector2();
@@ -18,8 +18,12 @@ public class Enemy {
     protected float speed, health, maxHealth, distanceTravelled, rotation, turningSpeed;
     protected boolean active;
     protected Texture texture;
+    protected float renderWidth = 44f;
+    protected float renderHeight = 44f;
     protected int baseDamage = 1;
     protected int dennyReward = 1;
+    private float initialSpeed;
+    private float initialMaxHealth;
 
     protected float hitFlashTimer;
     protected float shakeTimer;
@@ -31,6 +35,8 @@ public class Enemy {
     private static final float SHAKE_DURATION = 0.18f;
     private static final float SHAKE_INTENSITY = 3f;
 
+    protected SoundManager soundManager;
+
     public Enemy(Texture texture, List<Vector2> path, float speed, float health) {
         this(texture, path, speed, health, 1, 1);
     }
@@ -38,10 +44,14 @@ public class Enemy {
     public Enemy(Texture texture, List<Vector2> path, float speed, float health, int baseDamage, int dennyReward) {
         this.baseDamage = baseDamage;
         this.dennyReward = dennyReward;
+        this.initialSpeed = speed;
+        this.initialMaxHealth = health;
         init(texture, path, speed, health);
     }
 
     public void init(Texture texture, List<Vector2> path, float speed, float health) {
+        this.initialSpeed = speed;
+        this.initialMaxHealth = health;
         this.texture = texture;
         this.path = path;
         this.speed = speed;
@@ -153,12 +163,12 @@ public class Enemy {
 
         batch.draw(
             texture,
-            position.x + shakeX - 22,
-            position.y + shakeY - 22,
-            22,
-            22,
-            44,
-            44,
+            position.x + shakeX - renderWidth / 2f,
+            position.y + shakeY - renderHeight / 2f,
+            renderWidth / 2f,
+            renderHeight / 2f,
+            renderWidth,
+            renderHeight,
             1f,
             1f,
             rotation,
@@ -177,8 +187,21 @@ public class Enemy {
 
     public void applyTowerEffects(List<Tower> towers) { }
 
-    public void damage(float amount) {
-        health -= amount;
+    public float damage(float amount) {
+        if (!active || amount <= 0f) return 0f;
+
+        float actualDamage = Math.min(health, amount);
+
+        health -= actualDamage;
+
+        // sfx ketika enemy menerima damage SEN
+        if (soundManager != null && actualDamage > 0f) {
+            if (isBoss()) {
+                soundManager.playEnemyHitBoss();
+            } else {
+                soundManager.playEnemyHitSmall();
+            }
+        }
 
         hitFlashTimer = FLASH_DURATION;
         shakeTimer = SHAKE_DURATION;
@@ -186,6 +209,8 @@ public class Enemy {
         if (health <= 0) {
             active = false;
         }
+
+        return actualDamage;
     }
 
     public boolean isActive() { return active; }
@@ -203,6 +228,19 @@ public class Enemy {
     public float getDistanceTravelled() { return distanceTravelled; }
     public void deactivate() { active = false; }
     public void dispose() { }
+
+    /** Restores common runtime fields before this enemy is reused from EnemyPool. */
+    public void resetForReuse() {
+        init(texture, path, initialSpeed, initialMaxHealth);
+        speed = initialSpeed;
+        health = maxHealth = initialMaxHealth;
+        active = true;
+    }
     public int getBaseDamage() { return baseDamage; }
     public int getDennyReward() { return dennyReward; }
+
+    // Menerima referensi SoundManager SEN
+    public void setSoundManager(SoundManager soundManager) {
+        this.soundManager = soundManager;
+    }
 }
