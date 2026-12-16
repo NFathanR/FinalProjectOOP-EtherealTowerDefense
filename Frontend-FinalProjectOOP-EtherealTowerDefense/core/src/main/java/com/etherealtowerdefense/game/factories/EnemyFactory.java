@@ -6,6 +6,7 @@ import com.etherealtowerdefense.game.entities.Enemy;
 import com.etherealtowerdefense.game.entities.enemyType.common.Alpeca;
 import com.etherealtowerdefense.game.entities.enemyType.common.BlastCrawler;
 import com.etherealtowerdefense.game.entities.enemyType.common.Faun;
+import com.etherealtowerdefense.game.entities.enemyType.common.Freddle;
 import com.etherealtowerdefense.game.entities.enemyType.common.Hoplitai;
 import com.etherealtowerdefense.game.entities.enemyType.elite.FreddyFazbear;
 import com.etherealtowerdefense.game.entities.enemyType.elite.Girtablullu;
@@ -14,7 +15,7 @@ import com.etherealtowerdefense.game.audio.SoundManager;
 import java.util.List;
 
 public class EnemyFactory {
-    public enum Type { BLAST_CRAWLER, ALPECA, FAUN, HOPLITAI, FREDDY_FAZBEAR, GIRTABLULLU }
+    public enum Type { BLAST_CRAWLER, ALPECA, FAUN, FREDDLE, HOPLITAI, FREDDY_FAZBEAR, GIRTABLULLU }
 
     private final Texture blastCrawlerTexture;
     private final Texture alpecaTexture;
@@ -57,6 +58,10 @@ public class EnemyFactory {
 
             case FAUN:
                 enemy = new Faun(faunTexture, path);
+                break;
+
+            case FREDDLE:
+                enemy = new Freddle(freddyTexture, path);
                 break;
 
             case HOPLITAI:

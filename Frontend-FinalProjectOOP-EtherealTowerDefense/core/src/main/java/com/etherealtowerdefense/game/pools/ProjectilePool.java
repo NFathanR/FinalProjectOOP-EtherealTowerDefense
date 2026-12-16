@@ -56,6 +56,17 @@ public class ProjectilePool extends Pool<Projectile> {
     @Override
     protected Projectile newObject() { return new Projectile(soundManager, splashIndicators); }
 
+    @Override
+    protected void reset(Projectile projectile) {
+        projectile.reset();
+    }
+
+    public void clearActiveEffects() {
+        for (Projectile projectile : active) free(projectile);
+        active.clear();
+        fields.clear();
+    }
+
     public void update(float delta, List<Enemy> enemies) {
         for (int i = active.size() - 1; i >= 0; i--) {
             Projectile projectile = active.get(i);

@@ -80,12 +80,14 @@ public class CannonStrategy implements AttackStrategy {
     public void upgrade(String element) {
         this.element = element;
         if ("fire".equals(element)) damage += 15f;
+        if ("electric".equals(element)) damage += 10f;
         if ("electric".equals(element)) fireInterval = .5f;
     }
 
     @Override
     public List<UpgradeStat> getUpgradeStats(String element) {
-        float upgradedDamage = damage + ("fire".equals(element) ? 15f : 0f);
+        float upgradedDamage = damage
+            + ("fire".equals(element) ? 15f : "electric".equals(element) ? 10f : 0f);
         float upgradedInterval = "electric".equals(element) ? .5f : fireInterval;
         List<UpgradeStat> stats = new ArrayList<>();
         AttackStrategy.addUpgradeStat(stats, "DMG", getDamage(), upgradedDamage, "");

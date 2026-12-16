@@ -143,7 +143,7 @@ public class CannonRotorStrategy implements AttackStrategy {
     }
 
     private boolean isValidTarget(Tower tower, Enemy target) {
-        return target != null && target.isActive()
+        return target != null && target.isTargetable()
             && tower.getPosition().dst(target.getPosition()) <= tower.getRange();
     }
 

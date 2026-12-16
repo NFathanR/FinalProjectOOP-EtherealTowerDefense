@@ -76,6 +76,10 @@ public class Projectile {
         }
         float step = speed * delta;
         if (direction.len() <= step + 10f) {
+            boolean rotorEther = owner != null
+                && "Cannon Rotor".equals(owner.getDisplayName())
+                && "ether".equals(owner.getUpgradedElement());
+            if (rotorEther) owner.applyElementEffect(target);
             float dealt = target.damage(damage);
 
             // SFX jika serangan menghasilkan damage SEN
@@ -85,7 +89,7 @@ public class Projectile {
 
             if (owner != null) {
                 owner.addLifetimeDamage(dealt);
-                owner.applyElementEffect(target);
+                if (!rotorEther) owner.applyElementEffect(target);
                 if ("ether".equals(owner.getUpgradedElement())
                     && "Cannon".equals(owner.getDisplayName())) {
                     splashIndicators.spawn(target.getPosition(), ETHER_CANNON_SPLASH_RADIUS);
@@ -161,6 +165,16 @@ public class Projectile {
     }
     public boolean isActive() { return active; }
     public void deactivate() { active = false; }
+    public void reset() {
+        active = false;
+        target = null;
+        owner = null;
+        texture = null;
+        splashRadius = 0f;
+        travelDuration = 0f;
+        progress = 0f;
+        lobbed = false;
+    }
     public Vector2 getImpactPosition() { return destination; }
     public float getSplashRadius() { return splashRadius; }
     public void setMortarStart(Vector2 start) { startX = start.x; startY = start.y; }

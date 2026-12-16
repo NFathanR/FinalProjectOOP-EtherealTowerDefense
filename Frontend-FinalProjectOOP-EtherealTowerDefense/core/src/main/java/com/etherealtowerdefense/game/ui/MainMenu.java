@@ -41,13 +41,22 @@ public class MainMenu extends InputAdapter {
     private static final int BUTTON_COUNT = 5;
     private static final float W = 1600f, H = 900f;
     private static final float TRANSITION_TIME = 0.85f;
+    private static final float LEADERBOARD_X = 980f;
+    private static final float LEADERBOARD_Y = 120f;
+    private static final float LEADERBOARD_WIDTH = 567f;
+    private static final float LEADERBOARD_HEIGHT = 592f;
+    private static final float LEADERBOARD_PEEK_HEIGHT = 56f;
+    private static final float LEADERBOARD_HEADER_HEIGHT = 116f;
+    private static final float LEADERBOARD_ANIMATION_TIME = 0.65f;
+    private static final float CLOSED_LEADERBOARD_OPACITY = 1f;
+    private static final float HIDDEN_LEADERBOARD_Y = LEADERBOARD_PEEK_HEIGHT - LEADERBOARD_HEIGHT;
     private static final float[] BUTTON_Y = {455f, 365f, 275f, 185f, 95f};
     private static final String[] BUTTON_LABELS = {"New Game", "Continue", "Register", "Login", "Quit Game"};
     private static final String[] BUTTON_ICONS = {
         "icons/icon_play.png",
         "icons/icon_save.png",
-        "icons/icon_settings.png",
-        "icons/icon_settings.png",
+        "icons/icon_signup.png",
+        "icons/icon_login.png",
         "icons/icon_exit.png"
     };
 
@@ -60,11 +69,17 @@ public class MainMenu extends InputAdapter {
     private final List<BackendApiClient.LeaderboardRow> leaderboardRows = new ArrayList<>();
     private String leaderboardError = "";
     private float leaderboardRefreshTimer = 0f;
-    private boolean leaderboardVisible = true;
+    private boolean leaderboardVisible = false;
+    private float leaderboardY = HIDDEN_LEADERBOARD_Y;
+    private float leaderboardStartY = HIDDEN_LEADERBOARD_Y;
+    private float leaderboardTargetY = HIDDEN_LEADERBOARD_Y;
+    private float leaderboardOpacity = CLOSED_LEADERBOARD_OPACITY;
+    private float leaderboardStartOpacity = CLOSED_LEADERBOARD_OPACITY;
+    private float leaderboardTargetOpacity = CLOSED_LEADERBOARD_OPACITY;
+    private float leaderboardAnimation = LEADERBOARD_ANIMATION_TIME;
     private final BitmapFont smallFont = FontFactory.get(24);
-    private final BitmapFont leaderboardFont = FontFactory.get(26);
 
-    private final Texture background, logo, panel, highlighter, selectMap, papago, melinde;
+    private final Texture background, logo, panel, highlighter, selectMap, papago, melinde, leaderboardBackground;
     private final Texture[] icons = new Texture[BUTTON_COUNT];
     private final BitmapFont menuFont = FontFactory.get(34);
     private final BitmapFont mapFont = FontFactory.get(58);
@@ -92,6 +107,7 @@ public class MainMenu extends InputAdapter {
         selectMap = load("mainmenu/selectyourmap.png");
         papago = load("mainmenu/papago_hollow.png");
         melinde = load("mainmenu/melinde_hollow.png");
+        leaderboardBackground = load("mainmenu/leaderboard.png");
         for (int i = 0; i < icons.length; i++) icons[i] = load(BUTTON_ICONS[i]);
         menuFont.setColor(Color.WHITE);
         mapFont.setColor(Color.WHITE);
@@ -106,7 +122,31 @@ public class MainMenu extends InputAdapter {
     public InputAdapter getInputProcessor() { return this; }
 
     public void setLeaderboardVisible(boolean visible) {
+        if (leaderboardVisible == visible) return;
         this.leaderboardVisible = visible;
+        leaderboardStartY = leaderboardY;
+        leaderboardTargetY = visible ? LEADERBOARD_Y : HIDDEN_LEADERBOARD_Y;
+        leaderboardStartOpacity = leaderboardOpacity;
+        leaderboardTargetOpacity = visible ? 1f : CLOSED_LEADERBOARD_OPACITY;
+        leaderboardAnimation = 0f;
+    }
+
+    private void updateLeaderboardPosition(float delta) {
+        if (leaderboardAnimation >= LEADERBOARD_ANIMATION_TIME) return;
+        leaderboardAnimation = Math.min(LEADERBOARD_ANIMATION_TIME, leaderboardAnimation + delta);
+        float progress = Interpolation.smooth.apply(leaderboardAnimation / LEADERBOARD_ANIMATION_TIME);
+        leaderboardY = leaderboardStartY + (leaderboardTargetY - leaderboardStartY) * progress;
+        leaderboardOpacity = leaderboardStartOpacity
+            + (leaderboardTargetOpacity - leaderboardStartOpacity) * progress;
+    }
+
+    private boolean isLeaderboardHeaderClicked() {
+        float panelTop = leaderboardY + LEADERBOARD_HEIGHT;
+        float headerBottom = Math.max(0f, panelTop - LEADERBOARD_HEADER_HEIGHT);
+        float headerTop = Math.min(H, panelTop);
+        float panelX = LEADERBOARD_X - 720f * transition;
+        return mouse.x >= panelX && mouse.x <= panelX + LEADERBOARD_WIDTH
+            && mouse.y >= headerBottom && mouse.y <= headerTop;
     }
 
     public void render(float delta) {
@@ -122,6 +162,7 @@ public class MainMenu extends InputAdapter {
             float a = Interpolation.smooth.apply(transitionTimer / TRANSITION_TIME);
             transition = transitionFrom + (transitionTo - transitionFrom) * a;
         }
+        updateLeaderboardPosition(delta);
         highlightY += (BUTTON_Y[hoveredButton] - highlightY) * Math.min(1f, delta * 15f);
 
         float targetPapagoBob = hoveredMap == 1 ? 14f : 0f;
@@ -159,8 +200,8 @@ public class MainMenu extends InputAdapter {
         batch.setColor(1f, 1f, 1f, visibility);
 
         float slide = panelSlide - (720f * transition);
-        batch.draw(panel, 80f + slide, 85f, 567f, 523f);
-        batch.draw(logo, 18f + slide, 485f + logoBob, 700f, 420f);
+        batch.draw(panel, 80f + slide, 40f, 567f, 592f);
+        batch.draw(logo, 18f + slide, 505f + logoBob, 700f, 420f);
 
         float highlightX = 96f + slide;
         batch.draw(highlighter, highlightX, highlightY, 523f, 82f);
@@ -169,8 +210,9 @@ public class MainMenu extends InputAdapter {
             boolean selected = i == hoveredButton;
             Color c = selected ? Color.BLACK : Color.WHITE;
             batch.setColor(c.r, c.g, c.b, visibility);
-            float iconSize = i == 2 ? 48f : 44f;
-            batch.draw(icons[i], 215f + slide, BUTTON_Y[i] + 18f, iconSize, iconSize);
+            float iconWidth = 44f;
+            float iconHeight = i == 2 || i == 3 ? 48f : 44f;
+            batch.draw(icons[i], 215f + slide, BUTTON_Y[i] + (82f - iconHeight) / 2f, iconWidth, iconHeight);
             menuFont.setColor(c.r, c.g, c.b, visibility);
             layout.setText(menuFont, BUTTON_LABELS[i]);
             menuFont.draw(batch, layout, 306f + slide, BUTTON_Y[i] + 52f);
@@ -230,6 +272,10 @@ public class MainMenu extends InputAdapter {
         if (button != Input.Buttons.LEFT) return false;
         viewport.unproject(mouse.set(screenX, screenY));
         if (transition < 0.5f) {
+            if (isLeaderboardHeaderClicked()) {
+                setLeaderboardVisible(!leaderboardVisible);
+                return true;
+            }
             for (int i = 0; i < BUTTON_COUNT; i++) {
                 float y = BUTTON_Y[i];
                 if (mouse.x >= 96f && mouse.x <= 619f && mouse.y >= y && mouse.y <= y + 82f) {
@@ -278,7 +324,6 @@ public class MainMenu extends InputAdapter {
     public boolean keyDown(int keycode) {
         if (keycode == Input.Keys.ESCAPE && transition > 0f) {
             beginTransition(0f);
-            setLeaderboardVisible(true);
             return true;
         }
         return false;
@@ -303,50 +348,52 @@ public class MainMenu extends InputAdapter {
     }
 
     public void beginMapSelection() {
+        setLeaderboardVisible(false);
         beginTransition(1f);
     }
 
     private void drawLeaderboardPanel() {
-        if (!leaderboardVisible || transition > 0.001f) return;
-
-        leaderboardRefreshTimer += Gdx.graphics.getDeltaTime();
-        if (leaderboardRefreshTimer > 12f) {
-            leaderboardRefreshTimer = 0f;
-            requestLeaderboardRefresh();
+        if (leaderboardVisible && transition <= 0.001f) {
+            leaderboardRefreshTimer += Gdx.graphics.getDeltaTime();
+            if (leaderboardRefreshTimer > 12f) {
+                leaderboardRefreshTimer = 0f;
+                requestLeaderboardRefresh();
+            }
         }
 
-        float panelX = 980f;
-        float panelY = 120f;
-        float panelW = 560f;
-        float panelH = 520f;
-        batch.setColor(0f, 0f, 0f, 0.55f);
-        batch.draw(highlighter, panelX, panelY, panelW, panelH);
+        float opacity = leaderboardOpacity * (1f - transition);
+        if (opacity <= 0.001f) return;
+
+        float panelX = LEADERBOARD_X - 720f * transition;
+        batch.setColor(1f, 1f, 1f, opacity);
+        batch.draw(leaderboardBackground, panelX, leaderboardY, LEADERBOARD_WIDTH, LEADERBOARD_HEIGHT);
         batch.setColor(Color.WHITE);
 
-        leaderboardFont.setColor(Color.WHITE);
-        leaderboardFont.draw(batch, "LEADERBOARD", panelX + 22f, panelY + panelH - 18f);
+        float contentTop = leaderboardY + LEADERBOARD_HEIGHT - 140f;
 
         SessionManager session = SessionManager.get();
         if (session.isLoggedIn()) {
-            smallFont.setColor(0.75f, 0.95f, 1f, 1f);
+            smallFont.setColor(0.75f, 0.95f, 1f, opacity);
             String personal = "Hi " + session.getUsername() + "  |  Wave: " + session.getPersonalBestWave()
                 + "  Rank: " + (session.getPersonalRank() <= 0 ? "-" : "#" + session.getPersonalRank());
-            smallFont.draw(batch, personal, panelX + 22f, panelY + panelH - 52f);
+            smallFont.draw(batch, personal, panelX + 22f, contentTop);
         } else {
-            smallFont.setColor(0.85f, 0.85f, 0.85f, 1f);
-            smallFont.draw(batch, "Please login", panelX + 22f, panelY + panelH - 52f);
+            smallFont.setColor(0.85f, 0.85f, 0.85f, opacity);
+            smallFont.draw(batch, "Please login", panelX + 22f, contentTop);
         }
 
-        float y = panelY + panelH - 90f;
+        float y = contentTop - 40f;
         if (!leaderboardError.isEmpty()) {
-            smallFont.setColor(1f, 0.5f, 0.45f, 1f);
+            smallFont.setColor(1f, 0.5f, 0.45f, opacity);
             smallFont.draw(batch, leaderboardError, panelX + 22f, y);
+            smallFont.setColor(Color.WHITE);
             return;
         }
 
-        smallFont.setColor(0.9f, 0.92f, 0.95f, 1f);
+        smallFont.setColor(0.9f, 0.92f, 0.95f, opacity);
         if (leaderboardRows.isEmpty()) {
             smallFont.draw(batch, "No data", panelX + 22f, y);
+            smallFont.setColor(Color.WHITE);
             return;
         }
 
@@ -357,7 +404,6 @@ public class MainMenu extends InputAdapter {
             y -= 34f;
         }
         smallFont.setColor(Color.WHITE);
-        leaderboardFont.setColor(Color.WHITE);
     }
 
     public void resetToMainMenu() {
@@ -368,7 +414,14 @@ public class MainMenu extends InputAdapter {
         highlightY = BUTTON_Y[0];
         introTimer = 0f;
         panelSlide = -720f;
-        setLeaderboardVisible(true);
+        leaderboardVisible = false;
+        leaderboardY = HIDDEN_LEADERBOARD_Y;
+        leaderboardStartY = HIDDEN_LEADERBOARD_Y;
+        leaderboardTargetY = HIDDEN_LEADERBOARD_Y;
+        leaderboardOpacity = CLOSED_LEADERBOARD_OPACITY;
+        leaderboardStartOpacity = CLOSED_LEADERBOARD_OPACITY;
+        leaderboardTargetOpacity = CLOSED_LEADERBOARD_OPACITY;
+        leaderboardAnimation = LEADERBOARD_ANIMATION_TIME;
     }
 
     public void resize(int width, int height) { viewport.update(width, height, true); }
@@ -379,6 +432,7 @@ public class MainMenu extends InputAdapter {
         batch.dispose();
         background.dispose(); logo.dispose(); panel.dispose(); highlighter.dispose();
         selectMap.dispose(); papago.dispose(); melinde.dispose();
+        leaderboardBackground.dispose();
         for (Texture icon : icons) icon.dispose();
     }
 }

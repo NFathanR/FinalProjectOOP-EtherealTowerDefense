@@ -38,7 +38,7 @@ public final class PasswordHasher {
             PBEKeySpec spec = new PBEKeySpec(password, salt, ITERATIONS, KEY_BITS);
             return SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).getEncoded();
         } catch (GeneralSecurityException e) {
-            throw new IllegalStateException("Gagal menghitung hash password", e);
+            throw new IllegalStateException("Failed to calculate password hash", e);
         }
     }
 }

@@ -6,6 +6,7 @@ import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.actions.Actions;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
@@ -30,6 +31,7 @@ public class TowerSidebar extends Table implements Disposable {
         void onSell(Tower tower);
         void onUpgrade(Tower tower, String element);
         void onPriorityChanged(Tower tower);
+        default int getMoveCost(Tower tower) { return 0; }
     }
 
     private static final String[] ELEMENTS = {
@@ -38,6 +40,8 @@ public class TowerSidebar extends Table implements Disposable {
 
     private static final float SIDEBAR_Y = -180f;
     private static final float BUTTON_BOP_DURATION = 0.16f;
+    private static final float BUTTON_COST_FONT_SCALE = 0.8f;
+    private static final float BUTTON_COST_GAP = 5f;
 
     private final List<Texture> textures = new ArrayList<>();
 
@@ -79,7 +83,7 @@ public class TowerSidebar extends Table implements Disposable {
     private final Label sellLabel = new Label("Sell", white);
     private final Label upgradeCost = new Label("-", white);
     private final Label sellValue = new Label("", white);
-    private final Label buyCost = new Label("-", grey);
+    private final Label buyCost = new Label("-", white);
 
     private Image buyDenny;
     private Image sellDenny;
@@ -308,14 +312,13 @@ public class TowerSidebar extends Table implements Disposable {
         buyDenny.setTouchable(Touchable.disabled);
         addActor(buyDenny);
 
-        buyCost.setFontScale(.8f);
-        buyCost.setPosition(171, 34);
+        buyCost.setFontScale(BUTTON_COST_FONT_SCALE);
+        buyCost.setAlignment(com.badlogic.gdx.utils.Align.center);
         buyCost.setTouchable(Touchable.disabled);
         addActor(buyCost);
 
         sellDenny = new Image(dennyTexture);
         sellDenny.setSize(18, 18);
-        sellDenny.setPosition(282, 36);
         sellDenny.setTouchable(Touchable.disabled);
         addActor(sellDenny);
 
@@ -749,9 +752,50 @@ public class TowerSidebar extends Table implements Disposable {
         sellLabel.setVisible(!confirmingSell);
         sellValue.setVisible(confirmingSell);
 
-        sellValue.setText("+" + (tower == null ? 0 : tower.getSellRefund()));
+        String value = "+" + (tower == null ? 0 : tower.getSellRefund());
+        sellValue.setText(value);
 
         sellDenny.setVisible(confirmingSell);
+        if (confirmingSell) {
+            GlyphLayout valueLayout = new GlyphLayout(font, value);
+            float scale = BUTTON_COST_FONT_SCALE;
+            float valueWidth = valueLayout.width * scale;
+            float maxValueWidth = 82f;
+            if (valueWidth > maxValueWidth) {
+                scale *= maxValueWidth / valueWidth;
+                valueWidth = maxValueWidth;
+            }
+            float groupWidth = 18f + BUTTON_COST_GAP + valueWidth;
+            float groupX = 188f + (123f - groupWidth) / 2f;
+            sellDenny.setPosition(groupX, 36f);
+            sellValue.setFontScale(scale);
+            sellValue.setBounds(groupX + 18f + BUTTON_COST_GAP, 20f, valueWidth, 50f);
+        } else {
+            sellValue.setFontScale(BUTTON_COST_FONT_SCALE);
+        }
+    }
+
+    private void updateMoveButtonLayout() {
+        int moveCost = tower == null || upgradeMode ? 0 : listener == null ? 0 : listener.getMoveCost(tower);
+        boolean showCost = upgradeMode || moveCost > 0;
+        buyDenny.setVisible(showCost);
+        buyCost.setVisible(showCost);
+
+        if (showCost) {
+            String costText = String.valueOf(upgradeMode ? getElementCost(selectedElement) : moveCost);
+            buyCost.setText(costText);
+            buyCost.setFontScale(BUTTON_COST_FONT_SCALE);
+            GlyphLayout costLayout = new GlyphLayout(font, costText);
+            float costWidth = costLayout.width * BUTTON_COST_FONT_SCALE;
+            float groupWidth = 18f + BUTTON_COST_GAP + costWidth;
+            float groupX = 13f + 184f - 20f - groupWidth;
+            buyDenny.setSize(18f, 18f);
+            buyDenny.setPosition(groupX, 36f);
+            buyCost.setBounds(groupX + 18f + BUTTON_COST_GAP, 20f, costWidth, 50f);
+            moveLabel.setBounds(13f, 20f, groupX - 18f, 50f);
+        } else {
+            moveLabel.setBounds(8f, 20f, 184f, 50f);
+        }
     }
 
     private void refresh() {
@@ -812,11 +856,7 @@ public class TowerSidebar extends Table implements Disposable {
         moveLabel.setText(upgradeMode ? "Buy" : "Move");
         moveLabel.setVisible(true);
 
-        buyDenny.setVisible(upgradeMode);
-        buyCost.setVisible(upgradeMode);
-
         int selectedCost = getElementCost(selectedElement);
-        buyCost.setText(String.valueOf(selectedCost));
         upgradeCost.setText(String.valueOf(selectedCost));
 
         stats.clearChildren();
@@ -851,6 +891,7 @@ public class TowerSidebar extends Table implements Disposable {
         }
 
         updateSellText();
+        updateMoveButtonLayout();
     }
 
     @Override
@@ -862,6 +903,7 @@ public class TowerSidebar extends Table implements Disposable {
                 "Lifetime Damage: "
                     + Math.round(tower.getLifetimeDamage())
             );
+            updateMoveButtonLayout();
         }
     }
 

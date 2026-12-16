@@ -49,11 +49,11 @@ public class AuthService {
 
     public AuthToken login(String username, String password) {
         if (username == null || password == null) {
-            throw bad("username dan password wajib diisi");
+            throw bad("Username and password are required.");
         }
         GameUser user = users.findByUsername(username.trim())
             .filter(u -> PasswordHasher.matches(password, u.getPasswordHash()))
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Username atau password salah"));
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Incorrect username or password."));
         return tokens.save(new AuthToken(newToken(), user, Instant.now().plus(TOKEN_LIFETIME)));
     }
 
@@ -63,7 +63,7 @@ public class AuthService {
         tokens.delete(stored);
     }
 
-    /** Dipanggil endpoint yang butuh login: mengembalikan pemilik token, atau melempar 401. */
+    /** Called by endpoints that require authentication: returns the token owner or throws 401. */
     public GameUser requireUser(String authorizationHeader) {
         AuthToken stored = tokens.findById(extractToken(authorizationHeader))
             .orElseThrow(AuthService::unauthorized);
@@ -92,7 +92,7 @@ public class AuthService {
     }
 
     private static ResponseStatusException unauthorized() {
-        return new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Belum login atau token tidak valid");
+        return new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Not authenticated or invalid token.");
     }
 
     private static ResponseStatusException bad(String message) {

@@ -135,7 +135,7 @@ public class MortarStrategy implements AttackStrategy {
 
     private boolean isValidTarget(Tower tower, Enemy target) {
         return target != null
-            && target.isActive()
+            && target.isTargetable()
             && tower.getPosition().dst(target.getPosition()) <= tower.getRange()
             && canTarget(tower, target);
     }
@@ -218,7 +218,7 @@ public class MortarStrategy implements AttackStrategy {
         } else if ("electric".equals(element) && includeBurstFire) {
             details.add(AttackStrategy.detail("Burst-fire", "3 shots"));
         } else if ("ether".equals(element)) {
-            details.add(AttackStrategy.detail("Stun", "3s"));
+            details.add(AttackStrategy.detail("Stun", "2s"));
         }
     }
 }

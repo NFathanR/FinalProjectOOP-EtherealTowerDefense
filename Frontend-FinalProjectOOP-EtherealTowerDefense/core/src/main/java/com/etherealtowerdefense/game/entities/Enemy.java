@@ -22,6 +22,9 @@ public class Enemy {
     protected float renderHeight = 44f;
     protected int baseDamage = 1;
     protected int dennyReward = 1;
+    private int shieldLayers;
+    private float shieldHealth;
+    private float maxShieldHealth;
     private float initialSpeed;
     private float initialMaxHealth;
     private float burnTimer, burnTickTimer, burnDamage;
@@ -77,6 +80,9 @@ public class Enemy {
             lastMovementDirection.set(path.get(1)).sub(path.get(0)).nor();
         }
         this.hitFlashTimer = 0f;
+        shieldLayers = 0;
+        shieldHealth = 0f;
+        maxShieldHealth = 0f;
         burnTimer = burnTickTimer = burnDamage = slowTimer = freezeTimer = stunTimer = 0f;
         this.shakeTimer = 0f;
         this.shakeX = 0f;
@@ -211,15 +217,27 @@ public class Enemy {
         batch.setColor(previousColor);
     }
 
-    public void drawEffect(ShapeRenderer shapes) { }
+    public void drawEffect(ShapeRenderer shapes) {
+        if (!active || shieldHealth <= 0f) return;
+        shapes.setColor(0.25f, 0.85f, 1f, 0.78f);
+        shapes.circle(position.x, position.y, Math.max(renderWidth, renderHeight) * 0.58f, 36);
+    }
 
     public void applyTowerEffects(List<Tower> towers) { }
 
     public float damage(float amount) {
         if (!active || amount <= 0f) return 0f;
+        amount *= getStunDamageMultiplier();
+        if (shieldHealth > 0f) {
+            shieldHealth = Math.max(0f, shieldHealth - amount);
+            shieldLayers = (int)Math.ceil(shieldHealth / getShieldHealthPerLayer());
+            hitFlashTimer = FLASH_DURATION;
+            shakeTimer = SHAKE_DURATION;
+            if (soundManager != null) soundManager.playEnemyHitSmall();
+            return 0f;
+        }
 
         // Stunned enemies take 30% more damage from all damage sources.
-        amount *= getStunDamageMultiplier();
         float actualDamage = Math.min(health, amount);
 
         health -= actualDamage;
@@ -247,18 +265,20 @@ public class Enemy {
         if (burnTimer <= 0f) {
             burnTickTimer = 1f;
         }
-        burnTimer = Math.max(burnTimer, duration);
+        burnTimer = Math.max(burnTimer, getEffectDuration(duration));
         burnDamage = damagePerSecond;
     }
-    public void applySlow(float duration) { slowTimer = Math.max(slowTimer, duration); }
-    public void applyFreeze(float duration) { freezeTimer = Math.max(freezeTimer, duration); }
-    public void applyStun(float duration) { stunTimer = Math.max(stunTimer, duration); }
+    public void applySlow(float duration) { slowTimer = Math.max(slowTimer, getEffectDuration(duration)); }
+    public void applyFreeze(float duration) { freezeTimer = Math.max(freezeTimer, getEffectDuration(duration)); }
+    public void applyStun(float duration) { stunTimer = Math.max(stunTimer, getEffectDuration(duration)); }
+    private float getEffectDuration(float duration) { return isBoss() ? duration * 0.5f : duration; }
     protected float getStunDamageMultiplier() { return stunTimer > 0f ? 1.3f : 1f; }
     public float getBurnDuration() { return burnTimer; }
     public float getSlowDuration() { return slowTimer; }
     public float getFreezeDuration() { return freezeTimer; }
     public float getStunDuration() { return stunTimer; }
     public boolean isActive() { return active; }
+    public boolean isTargetable() { return active; }
     public boolean isBoss() { return false; }
     public Vector2 getVelocity() { return new Vector2(lastMovementDirection).scl(speed); }
     public Vector2 getLastMovementDirection() { return new Vector2(lastMovementDirection); }
@@ -267,9 +287,28 @@ public class Enemy {
         knockbackVelocity.mulAdd(direction.cpy().nor(), strength);
     }
     public Vector2 getPosition() { return position; }
+    public void setPositionAndPathProgressFrom(Enemy source) {
+        if (source == null) throw new IllegalArgumentException("Source enemy cannot be null");
+        position.set(source.position);
+        waypoint = source.waypoint;
+        distanceTravelled = source.distanceTravelled;
+        rotation = source.rotation;
+        lastMovementDirection.set(source.lastMovementDirection);
+    }
     public float getHealth() { return health; }
     public float getMaxHealth() { return maxHealth; }
     public float getSpeed() { return speed; }
+    public int getShieldHits() { return shieldLayers; }
+    public void setShieldHits(int shieldHits) {
+        shieldLayers = Math.max(0, shieldHits);
+        shieldHealth = shieldLayers * getShieldHealthPerLayer();
+        maxShieldHealth = shieldHealth;
+    }
+    public float getShieldHealth() { return shieldHealth; }
+    public float getMaxShieldHealth() { return maxShieldHealth; }
+    private float getShieldHealthPerLayer() { return maxHealth * 0.75f + 100f; }
+    public float getRenderWidth() { return renderWidth; }
+    public float getRenderHeight() { return renderHeight; }
     public float getDistanceTravelled() { return distanceTravelled; }
     public void deactivate() { active = false; }
     public void dispose() { }

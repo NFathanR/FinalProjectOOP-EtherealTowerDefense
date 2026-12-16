@@ -5,6 +5,7 @@ import com.etherealtowerdefense.game.entities.Enemy;
 import com.etherealtowerdefense.game.entities.enemyType.common.Alpeca;
 import com.etherealtowerdefense.game.entities.enemyType.common.BlastCrawler;
 import com.etherealtowerdefense.game.entities.enemyType.common.Faun;
+import com.etherealtowerdefense.game.entities.enemyType.common.Freddle;
 import com.etherealtowerdefense.game.entities.enemyType.common.Hoplitai;
 import com.etherealtowerdefense.game.entities.enemyType.elite.FreddyFazbear;
 import com.etherealtowerdefense.game.entities.enemyType.elite.Girtablullu;
@@ -39,6 +40,7 @@ public class EnemyPool {
     private EnemyFactory.Type typeOf(Enemy enemy) {
         if (enemy instanceof Alpeca) return EnemyFactory.Type.ALPECA;
         if (enemy instanceof Faun) return EnemyFactory.Type.FAUN;
+        if (enemy instanceof Freddle) return EnemyFactory.Type.FREDDLE;
         if (enemy instanceof Hoplitai) return EnemyFactory.Type.HOPLITAI;
         if (enemy instanceof FreddyFazbear) return EnemyFactory.Type.FREDDY_FAZBEAR;
         if (enemy instanceof Girtablullu) return EnemyFactory.Type.GIRTABLULLU;
